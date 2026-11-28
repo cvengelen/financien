@@ -198,7 +198,7 @@ class DebCredTableModel extends AbstractTableModel {
 				case 1:
 					String debCredString = ( String )object;
 					if ( ( debCredString == null ) && ( debCredRecord.debCredString != null ) ) {
-						debCredRecord.debCredString = null;
+						debCredRecord.debCredString = "";
 						rowModified = true;
 					} else if ( ( debCredString != null ) &&
 							( !debCredString.equals( debCredRecord.debCredString ) ) ) {
@@ -210,7 +210,7 @@ class DebCredTableModel extends AbstractTableModel {
 				case 2:
 					String omschrijvingString = ( String )object;
 					if ( ( omschrijvingString == null ) && ( debCredRecord.omschrijvingString != null ) ) {
-						debCredRecord.omschrijvingString = omschrijvingString;
+						debCredRecord.omschrijvingString = "";
 						rowModified = true;
 					} else if ( ( omschrijvingString != null ) &&
 							( !omschrijvingString.equals( debCredRecord.omschrijvingString ) ) ) {
@@ -222,7 +222,7 @@ class DebCredTableModel extends AbstractTableModel {
 				case 3:
 					String zoektermString = ( String )object;
 					if ( ( zoektermString == null ) && ( debCredRecord.zoektermString != null ) ) {
-						debCredRecord.zoektermString = zoektermString;
+						debCredRecord.zoektermString = "";
 						rowModified = true;
 					} else if ( ( zoektermString != null ) &&
 							( !zoektermString.equals( debCredRecord.zoektermString ) ) ) {
@@ -234,7 +234,7 @@ class DebCredTableModel extends AbstractTableModel {
 				case 4:
 					String rekeningString = ( String )object;
 					if ( ( rekeningString == null ) && ( debCredRecord.rekeningString != null ) ) {
-						debCredRecord.rekeningString = rekeningString;
+						debCredRecord.rekeningString = "";
 						rowModified = true;
 					} else if ( ( rekeningString != null ) &&
 							( !rekeningString.equals( debCredRecord.rekeningString ) ) ) {
@@ -357,7 +357,7 @@ class DebCredTableModel extends AbstractTableModel {
 		if ( ( ( debCredString == null ) || ( debCredString.isEmpty( ) ) ) &&
 			 ( originalDebCredRecord.debCredString != null ) &&
 			 ( !originalDebCredRecord.debCredString.isEmpty( ) ) ) {
-			updateString = "deb_cred = NULL ";
+			updateString = "deb_cred = '' ";
 		} else if ( ( debCredString != null ) &&
 				( !debCredString.equals( originalDebCredRecord.debCredString ) ) ) {
 			// Matcher to find single quotes in debCred, in order to replace these
@@ -371,7 +371,7 @@ class DebCredTableModel extends AbstractTableModel {
 		if ( ( ( omschrijvingString == null ) || ( omschrijvingString.isEmpty( ) ) ) &&
 			 ( originalDebCredRecord.omschrijvingString != null ) &&
 			 ( !originalDebCredRecord.omschrijvingString.isEmpty( ) ) ) {
-			updateString = addToUpdateString( updateString, "omschrijving = NULL " );
+			updateString = addToUpdateString( updateString, "omschrijving = '' " );
 		} else if ( ( omschrijvingString != null ) &&
 				( !omschrijvingString.equals( originalDebCredRecord.omschrijvingString ) ) ) {
 			// Matcher to find single quotes in omschrijving, in order to replace these
@@ -385,7 +385,7 @@ class DebCredTableModel extends AbstractTableModel {
 		if ( ( ( zoektermString == null ) || ( zoektermString.isEmpty( ) ) ) &&
 				( originalDebCredRecord.zoektermString != null ) &&
 				( !originalDebCredRecord.zoektermString.isEmpty( ) ) ) {
-			updateString = addToUpdateString( updateString, "zoekterm = NULL " );
+			updateString = addToUpdateString( updateString, "zoekterm = '' " );
 		} else if ( ( zoektermString != null ) &&
 				( !zoektermString.equals( originalDebCredRecord.zoektermString ) ) ) {
 			// Matcher to find single quotes in zoekterm, in order to replace these
@@ -399,7 +399,7 @@ class DebCredTableModel extends AbstractTableModel {
 		if ( ( ( rekeningString == null ) || ( rekeningString.isEmpty( ) ) ) &&
 			 ( originalDebCredRecord.rekeningString != null ) &&
 			 ( !originalDebCredRecord.rekeningString.isEmpty( ) ) ) {
-			updateString = addToUpdateString( updateString, "rekening = NULL " );
+			updateString = addToUpdateString( updateString, "rekening = '' " );
 		} else if ( ( rekeningString != null ) &&
 				( !rekeningString.equals( originalDebCredRecord.rekeningString ) ) ) {
 			updateString = addToUpdateString( updateString, "rekening = '" + rekeningString + "'" );
