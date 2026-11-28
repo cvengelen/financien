@@ -759,7 +759,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 				logger.severe( "Exceptie bij ophalen eigen rekening ID: " + sqlException.getMessage( ) );
 			}
 
-			if ( !( getDebCredId( ) ) ) {
+			if ( !( findDebCredId( ) ) ) {
 				// Deb/cred not found: reset fields
 				debCredString = mutatieOmschrijvingString;
 				debCredId = 0;
@@ -797,7 +797,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 		return true;
 	}
 
-	private boolean getDebCredId( ) {
+	private boolean findDebCredId( ) {
 		// Reset located Deb/Cred id
 		debCredId = 0;
 
@@ -806,10 +806,11 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 			// Matcher to find single quotes in omschrijving, in order to replace these
 			// with escaped quotes (the quadruple slashes are really necessary)
 			final Matcher quoteMatcher = quotePattern.matcher( mutatieOmschrijvingString );
-			final String mutatieOmschrijvingTest = quoteMatcher.replaceAll( "\\\\'" ).toUpperCase( );
+			final String mutatieOmschrijvingTestString = quoteMatcher.replaceAll( "\\\\'" ).toUpperCase( );
 			final String queryDebCred = "SELECT deb_cred_id, rubriek_id, deb_cred" +
-					" FROM deb_cred WHERE UPPER( deb_cred ) = '" + mutatieOmschrijvingTest +
-					"' ORDER BY deb_cred_id DESC";
+					" FROM deb_cred WHERE LOCATE( UPPER( deb_cred ), '" + mutatieOmschrijvingTestString +
+					"') OR LOCATE( UPPER( zoekterm ), '" + mutatieOmschrijvingTestString +
+					"') ORDER BY deb_cred_id DESC";
 
 			final Statement statement = connection.createStatement( );
 			final ResultSet resultSet = statement.executeQuery( queryDebCred );
@@ -820,13 +821,24 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 				debCredId = resultSet.getInt( 1 );
 				rubriekId = resultSet.getInt( 2 );
 				debCredString = resultSet.getString( 3 );
+
+				// Controleer of er meer dan een deb/cred gevonden is
+				if ( resultSet.next( ) ) {
+					JOptionPane.showMessageDialog( parentFrame,
+							"Meer dan een dev/cred gevonden:\n" +
+									"1) deb/cred: " + debCredString + "\n" +
+									"2) deb/cred: " + resultSet.getString( 3 ),
+							"Process ING mutaties",
+							JOptionPane.WARNING_MESSAGE );
+					return false;
+				}
 				return true;
 			}
 		} catch ( Exception exception ) {
 			logger.severe( "Exceptie voor deb/cred in omschrijving: " + exception.getMessage( ) );
 		}
 
-		// Zoek de debiteur/crediteur met de zoekterm in het omschrijvingveld,
+/*		// Zoek de debiteur/crediteur met de zoekterm in het omschrijvingveld,
 		try {
 			final String queryDebCred = "SELECT deb_cred_id, rubriek_id, deb_cred" +
 					" FROM deb_cred WHERE LOCATE( UPPER( zoekterm ), '" + mutatieOmschrijvingString.toUpperCase( ) +
@@ -846,7 +858,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 		} catch ( Exception exception ) {
 			logger.severe( "Exceptie voor deb/cred bij zoeken in deb_cred: " + exception.getMessage( ) );
 		}
-
+*/
 		return false;
 	}
 
