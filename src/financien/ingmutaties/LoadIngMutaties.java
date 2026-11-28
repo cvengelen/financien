@@ -31,7 +31,7 @@ public class LoadIngMutaties extends JInternalFrame {
 
 		class CsvFilenameFilter implements FilenameFilter {
 			public boolean accept( File directory, String filenameString ) {
-				Matcher fileNameMatcher = Pattern.compile( "(NL32INGB0002540650|Alle_spaarrekeningen).*\\.csv" ).matcher( filenameString );
+				Matcher fileNameMatcher = Pattern.compile( "NL32INGB0002540650.*\\.csv" ).matcher( filenameString );
 				return fileNameMatcher.find( );
 			}
 		}
@@ -67,7 +67,7 @@ public class LoadIngMutaties extends JInternalFrame {
 				}
 
 				String fileNameString = file.getName( );
-				Matcher fileNameMatcher = Pattern.compile( "(NL32INGB0002540650|Alle_spaarrekeningen).*\\.csv" ).matcher( fileNameString );
+				Matcher fileNameMatcher = Pattern.compile( "NL32INGB0002540650.*\\.csv" ).matcher( fileNameString );
 				return fileNameMatcher.find( );
 			}
 

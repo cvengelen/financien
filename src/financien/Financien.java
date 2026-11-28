@@ -95,6 +95,12 @@ public class Financien extends JFrame implements ActionListener {
         menuItem.addActionListener(this);
         menu.add(menuItem);
 
+        // Load ING Spaarrekening mutaties
+        menuItem = new JMenuItem("Load ING Spaarrekening mutaties");
+        menuItem.setActionCommand("loadIngSpaarrekeningMutaties");
+        menuItem.addActionListener(this);
+        menu.add(menuItem);
+
         // Process ING mutaties
         menuItem = new JMenuItem("Process ING mutaties", KeyEvent.VK_P);
         menuItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.ALT_MASK));
@@ -209,6 +215,8 @@ public class Financien extends JFrame implements ActionListener {
         JInternalFrame internalFrame = null;
         if ("loadIngMutaties".equals(actionEvent.getActionCommand())) {
             internalFrame = new financien.ingmutaties.LoadIngMutaties( password, xOffset * openFrameCount, yOffset * openFrameCount );
+        } else if ("loadIngSpaarrekeningMutaties".equals(actionEvent.getActionCommand())) {
+            internalFrame = new financien.ingmutaties.LoadIngSpaarrekeningMutaties( password, xOffset * openFrameCount, yOffset * openFrameCount );
         } else if ("processIngMutaties".equals(actionEvent.getActionCommand())) {
             internalFrame = new financien.ingmutaties.ProcessIngMutaties( connection, this, xOffset * openFrameCount, yOffset * openFrameCount );
         } else if ("loadRabobankMutaties".equals(actionEvent.getActionCommand())) {
