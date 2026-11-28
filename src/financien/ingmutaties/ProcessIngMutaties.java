@@ -321,8 +321,6 @@ public class ProcessIngMutaties extends JInternalFrame {
 		rekeningMutatieTable.setDefaultRenderer( Double.class, doubleRenderer );
 
 		final JScrollPane scrollPane = new JScrollPane( rekeningMutatieTable );
-		// scrollPane.setBackground( Color.white );
-		// scrollPane.getViewport( ).setBackground( Color.white );
 
 		constraints.gridx = 0;
 		constraints.gridy = 7;
@@ -804,12 +802,13 @@ public class ProcessIngMutaties extends JInternalFrame {
 			}
 
 			IngMededelingenParser ingMededelingenParser = new IngMededelingenParser( mutatieMededelingenString );
-			mutatieMededelingenTextField.setText( ingMededelingenParser.getMutatieMededelingenStrippedString( ) );
+			String mutatieParsedMededelingenString = ingMededelingenParser.getMutatieMededelingenStrippedString( );
+			mutatieMededelingenTextField.setText( mutatieParsedMededelingenString );
 
 			// Clear volgnummer
 			volgNummerSpinner.setValue( 0 );
 
-			if ( !( getDebCredId( ingMededelingenParser ) ) ) {
+			if ( !( findDebCredId( mutatieParsedMededelingenString ) ) ) {
 				JOptionPane.showMessageDialog( parentFrame,
 						"No Deb/Cred match found for " + mutatieNaamOmschrijvingString,
 						"Process ING mutaties",
@@ -840,195 +839,47 @@ public class ProcessIngMutaties extends JInternalFrame {
 		return true;
 	}
 
-	private boolean getDebCredId( final IngMededelingenParser ingMededelingenParser ) {
+	private boolean findDebCredId( final String mutatieParsedMededelingenString ) {
 		// Reset located Deb/Cred id
 		debCredId = 0;
 
-		// Controleer of de tegenrekening leeg is
-		if ( mutatieTegenRekeningString.isEmpty( ) )
-		{
-			// Geen rekening nummer in het mutatierecord: zoek de debiteur/crediteur met de naam in het naam/omschrijving veld,
-			// maar alleen die waarvoor de naam in het naam_omschrijving veld gevonden moet worden (omschrijving_nr = 0)
-			try {
-				// Matcher to find single quotes in naam/omschrijving, in order to replace these
-				// with escaped quotes (the quadruple slashes are really necessary)
-				final Matcher quoteMatcher = quotePattern.matcher( mutatieNaamOmschrijvingString );
-				final String mutatieNaamOmschrijvingTest = quoteMatcher.replaceAll( "\\\\'" ).toUpperCase( );
-				final String queryDebCred = "SELECT deb_cred_id, rubriek_id, deb_cred" +
-						" FROM deb_cred WHERE omschrijving_nr = 0 AND LOCATE( UPPER( deb_Cred ), '" + mutatieNaamOmschrijvingTest.toUpperCase( ) +
-						"' ) ORDER BY deb_cred_id DESC";
-
-				final Statement statement = connection.createStatement( );
-				final ResultSet resultSet = statement.executeQuery( queryDebCred );
-
-				// Controleer of debiteur/crediteur gevonden is
-				if ( resultSet.next( ) ) {
-					logger.fine( "Match gevonden voor mutatie naam_omschrijving: " + mutatieNaamOmschrijvingString );
-					debCredId = resultSet.getInt( 1 );
-					rubriekId = resultSet.getInt( 2 );
-					mutatieNaamOmschrijvingString = resultSet.getString( 3 );
-					return true;
-				}
-			} catch ( Exception exception ) {
-				logger.severe( "Exceptie voor deb/cred in naam/omschrijving zonder rekening: " + exception.getMessage() );
-			}
-
-			// Geen rekening nummer in het mutatierecord: zoek de debiteur/crediteur met de naam in het mededelingenveld,
-			// maar alleen die waarvoor de naam in het naam_omschrijving veld gevonden moet worden (omschrijving_nr = 0)
-			try {
-				final String queryDebCred = "SELECT deb_cred_id, rubriek_id, deb_cred" +
-						" FROM deb_cred WHERE omschrijving_nr = 0 AND LOCATE( UPPER( deb_Cred ), '" + mutatieMededelingenString.toUpperCase( ) +
-						"' ) ORDER BY deb_cred_id DESC";
-
-				final Statement statement = connection.createStatement( );
-				final ResultSet resultSet = statement.executeQuery( queryDebCred );
-
-				// Controleer of debiteur/crediteur gevonden is
-				if ( resultSet.next( ) ) {
-					logger.fine( "Match gevonden in mutatie mededelingen: " + mutatieMededelingenString );
-					debCredId = resultSet.getInt( 1 );
-					rubriekId = resultSet.getInt( 2 );
-					mutatieNaamOmschrijvingString = resultSet.getString( 3 );
-					return true;
-				}
-			} catch ( Exception exception ) {
-				logger.severe( "Exceptie voor deb/cred in mededelingen zonder rekening: " + exception.getMessage() );
-			}
-
-			try {
-				// Speciaal geval voor intern van/naar profijtrekening
-				if ( ( mutatieNaamOmschrijvingString.startsWith( "VAN " ) || mutatieNaamOmschrijvingString.startsWith( "NAAR " ) ) &&
-						( mutatieCodeString.equals( "GT" ) ) ) {
-					// Zoek naar debiteur/crediteur met eigen rekening
-					final String queryDebCred = "SELECT deb_cred_id, rubriek_id, deb_cred " +
-							" FROM deb_cred WHERE rekening = '" + mutatieEigenRekeningString + "'";
-					final Statement statement = connection.createStatement();
-					final ResultSet resultSet = statement.executeQuery( queryDebCred );
-
-					// Controleer of de eigen rekening gevonden is
-					if ( resultSet.next( ) ) {
-						logger.fine( "Match gevonden met eigen rekening " + mutatieEigenRekeningString + " voor mutatie omschrijving: " + mutatieNaamOmschrijvingString );
-						debCredId = resultSet.getInt( 1 );
-						rubriekId = resultSet.getInt( 2 );
-						mutatieNaamOmschrijvingString = resultSet.getString( 3 );
-						return true;
-
-					}
-				}
-			} catch ( Exception exception ) {
-				logger.severe( "Exceptie voor deb/cred eigen rekening: " + exception.getMessage() );
-			}
-		} else {
-			// Find rekening number from mutatie record in deb_cred
-			try {
-				final Statement statement = connection.createStatement();
-				String queryDebCred = "SELECT deb_cred_id, rubriek_id, deb_cred, omschrijving_nr, omschrijving " +
-						" FROM deb_cred WHERE rekening = '" + mutatieTegenRekeningString + "'";
-				// Omdat de tegenrekening pre IBAN een nummer was, moet voor een lege tegenrekening ook naar 0 gezocht worden.
-				if (mutatieTegenRekeningString.isEmpty()) queryDebCred += " OR rekening = '0'";
-				queryDebCred += " ORDER BY deb_cred_id";
-				final ResultSet resultSet = statement.executeQuery(queryDebCred);
-
-				// Loop over all entries in deb_cred with the same rekening number
-				while (resultSet.next()) {
-					final String debCredString = resultSet.getString(3);
-
-					// Check depending on where the Deb/Cred string is found
-					int omschrijvingNr = resultSet.getInt(4);
-
-					// Check if Deb/Cred should be in field deb_cred of table deb_cred,
-					// or in field omschrijving of table deb_cred.
-					if (omschrijvingNr == 0) {
-						// Check deb_cred field from deb_cred with naam_omschrijving in the ing_mutatie records
-						logger.fine("comparing " + debCredString +
-								" from deb_cred with naam_omschrijving from ing_mutatie: " + mutatieNaamOmschrijvingString);
-						if (debCredString.equals(mutatieNaamOmschrijvingString)) {
-							logger.fine("Match gevonden voor mutatie rekening " + mutatieTegenRekeningString +
-									" voor mutatie naam_omschrijving: " + mutatieNaamOmschrijvingString);
-							debCredId = resultSet.getInt(1);
-							rubriekId = resultSet.getInt(2);
-							mutatieNaamOmschrijvingString = debCredString;
-							return true;
-						}
-
-						//Try to find the deb_cred field in the mededelingen field
-						logger.fine("comparing " + debCredString +
-								" from deb_cred with mededelingen from ing_mutatie: " + mutatieMededelingenString);
-						if (mutatieMededelingenString.contains(debCredString)) {
-							logger.fine("Match gevonden voor mutatie rekening " + mutatieTegenRekeningString +
-									" in mutatie mededelingen: " + mutatieMededelingenString);
-							debCredId = resultSet.getInt(1);
-							rubriekId = resultSet.getInt(2);
-							mutatieNaamOmschrijvingString = debCredString;
-							return true;
-						}
-					} else {
-						// Check deb_cred field from deb_cred with part of omschrijving field from ING mutatie record
-
-						// Controleer of het aantal omschrijving velden klopt
-						if (omschrijvingNr > ingMededelingenParser.getNMatches()) {
-							// not found
-							continue;
-						}
-
-						// Haal het omschrijvingveld op
-						final String testString = ingMededelingenParser.getMutatieMededelingenSubString(omschrijvingNr - 1);
-						logger.fine("comparing " + debCredString +
-								" from deb_cred with " + testString +
-								" from ING record omschrijving nr " + omschrijvingNr);
-						if (debCredString.equals(testString)) {
-							logger.fine("omschrijving match found for nr " + omschrijvingNr);
-							debCredId = resultSet.getInt(1);
-							rubriekId = resultSet.getInt(2);
-							// Store the Deb/Cred found in the omschrijving in the Deb/Cred label
-							mutatieNaamOmschrijvingString = debCredString;
-
-							// Check if the deb cred is found at the start of
-							if (omschrijvingNr == 1) {
-								logger.fine("skip omschrijving veld 1");
-								if (ingMededelingenParser.getNMatches() > 1) {
-									StringBuilder mutatieMededelingen = new StringBuilder(ingMededelingenParser.getMutatieMededelingenSubString(1));
-									if (ingMededelingenParser.getNMatches() > 2) {
-										mutatieMededelingen.append("; ");
-										mutatieMededelingen.append(ingMededelingenParser.getMutatieMededelingenSubString(2));
-										if (ingMededelingenParser.getNMatches() > 3) {
-											mutatieMededelingen.append("; ");
-											mutatieMededelingen.append(ingMededelingenParser.getMutatieMededelingenSubString(3));
-										}
-									}
-									mutatieMededelingenTextField.setText(mutatieMededelingen.toString());
-								}
-							}
-
-							return true;
-						}
-					}
-				}
-			} catch (Exception exception) {
-				logger.severe("Exception: " + exception.getMessage());
-			}
-		}
-
-		// Debiteur/crediteur nog niet gevonden: zoek de debiteur/crediteur met de zoekterm in de mededelingen
 		try {
-			final String queryDebCred = "SELECT deb_cred_id, rubriek_id, rekening, deb_cred" +
-					" FROM deb_cred WHERE LOCATE( UPPER( zoekterm ), '" + mutatieMededelingenString.toUpperCase( ) +
-					"' ) ORDER BY deb_cred_id DESC";
+			// Matcher to find single quotes in naam/omschrijving, in order to replace these
+			// with escaped quotes (the quadruple slashes are really necessary)
+			final Matcher quoteMatcher = quotePattern.matcher( mutatieNaamOmschrijvingString );
+			final String mutatieNaamOmschrijvingTest = quoteMatcher.replaceAll( "\\\\'" ).toUpperCase( );
+			final String queryDebCred = "SELECT deb_cred_id, rubriek_id, deb_cred" +
+					" FROM deb_cred WHERE rekening = '" + mutatieTegenRekeningString +
+					"' AND ( LOCATE( UPPER( deb_Cred ), '" + mutatieNaamOmschrijvingTest.toUpperCase( ) + "' )" +
+					" OR LOCATE( UPPER( deb_Cred ), '" + mutatieParsedMededelingenString.toUpperCase( ) + "' )" +
+					" OR LOCATE( UPPER( zoekterm ), '" + mutatieParsedMededelingenString.toUpperCase( ) + "' )" +
+					" ) ORDER BY deb_cred_id DESC";
 
 			final Statement statement = connection.createStatement( );
 			final ResultSet resultSet = statement.executeQuery( queryDebCred );
 
 			// Controleer of debiteur/crediteur gevonden is
 			if ( resultSet.next( ) ) {
-				logger.info( "Match gevonden voor zoekterm in: "  + mutatieMededelingenString );
+				logger.fine( "Match gevonden voor mutatie naam_omschrijving: " + mutatieNaamOmschrijvingString +
+						", mededelingen: " + mutatieParsedMededelingenString );
 				debCredId = resultSet.getInt( 1 );
 				rubriekId = resultSet.getInt( 2 );
-				mutatieTegenRekeningString = resultSet.getString( 3 );
-				mutatieNaamOmschrijvingString = resultSet.getString( 4 );
+				mutatieNaamOmschrijvingString = resultSet.getString( 3 );
+
+				// Controleer of er meer dan een deb/cred gevonden is
+				if ( resultSet.next( ) ) {
+					JOptionPane.showMessageDialog( parentFrame,
+							"Meer dan een dev/cred gevonden:\n" +
+									"1) deb/cred: " + mutatieNaamOmschrijvingString + "\n" +
+									"2) deb/cred: " + resultSet.getString( 3 ),
+							"Process ING mutaties",
+							JOptionPane.WARNING_MESSAGE );
+					return false;
+				}
 				return true;
 			}
 		} catch ( Exception exception ) {
-			logger.severe( "Exceptie voor deb/cred bij zoeken in deb_cred: " + exception.getMessage() );
+			logger.severe( "Exceptie voor deb/cred query: " + exception.getMessage() );
 		}
 
 		return false;
