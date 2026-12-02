@@ -48,7 +48,8 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 	private final JLabel mutatieDebCredLabel;
 
 	private int debCredId = 0;
-	private final JLabel mutatieDebCredIdLabel;
+	private String debCredNaamString;
+	private final JLabel debCredLabel;
 
 	private final JSpinner volgNummerSpinner;
 	private final SpinnerNumberModel volgNummerSpinnerNumberModel;
@@ -138,8 +139,8 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 		JPanel mutatieDebCredPanel = new JPanel( );
 		mutatieDebCredPanel.add( mutatieDebCredLabel );
 
-		mutatieDebCredIdLabel = new JLabel( );
-		mutatieDebCredPanel.add( mutatieDebCredIdLabel );
+		debCredLabel = new JLabel( );
+		mutatieDebCredPanel.add( debCredLabel );
 
 		JButton editDebCredButton = new JButton( "Edit Deb/Cred" );
 		mutatieDebCredPanel.add( editDebCredButton );
@@ -263,12 +264,10 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 					mutatieNaamOmschrijvingString,
 					mutatieMededelingenString );
 
-			// Get the deb/cred data from the deb/cred dialog
 			debCredId = debCredDialog.getDebCredId( );
+			debCredNaamString = debCredDialog.getDebCredString( );
 			rubriekId = debCredDialog.getRubriekId( );
-			mutatieTegenRekeningString = debCredDialog.getDebCredRekeningString( );
-			mutatieNaamOmschrijvingString = debCredDialog.getDebCredString( );
-			setMutatieDebCredLabels( );
+			setDebCredLabels( );
 
 			// Set up the rubriek combobox and rekening_mutatie table for the selected rubriek and deb-cred id
 			rubriekComboBox.setSelectedRubriekId( rubriekId );
@@ -423,7 +422,7 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 				// Get the selected row
 				int viewRow = mutatieListSelectionModel.getMinSelectionIndex( );
 				selectedRow = rekeningMutatieTableSorter.modelIndex( viewRow );
-				logger.info( "viewRow: " + viewRow + ", selectedRow: " + selectedRow );
+				logger.fine( "viewRow: " + viewRow + ", selectedRow: " + selectedRow );
 
 				// Enable the edit button
 				editMutatieButton.setEnabled( true );
@@ -545,7 +544,7 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 						deleteString += " AND rekening_id = " + rekeningId;
 						deleteString += " AND volgnummer = " + volgNummer;
 
-						logger.info( "deleteString: " + deleteString );
+						logger.fine( "deleteString: " + deleteString );
 
 						try {
 							Statement statement = connection.createStatement( );
@@ -723,7 +722,7 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 
 		try {
 			Statement statement = connection.createStatement( );
-			logger.info( "insertString: " + insertString );
+			logger.fine( "insertString: " + insertString );
 			if ( statement.executeUpdate( insertString ) != 1 ) {
 			logger.severe( "Could not insert in rekening_mutatie" );
 			} else {
@@ -746,7 +745,7 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 	private boolean getNextMutatieRecord( ) {
 		try {
 			if ( ! mutatieResultSet.next( ) ) {
-				logger.info( "no more records " );
+				logger.fine( "no more records " );
 				JOptionPane.showMessageDialog( parentFrame,
 							"No more records",
 							"Process Rabobank mutaties",
@@ -769,8 +768,16 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 
 			mutatieTegenRekeningString = mutatieResultSet.getString( 2 );
 			mutatieNaamOmschrijvingString = mutatieResultSet.getString( 3 );
+			String mutatieDebCredString = "";
+			if ( mutatieTegenRekeningString != null && !mutatieTegenRekeningString.isEmpty( ) )
+				mutatieDebCredString = mutatieTegenRekeningString.trim( ) + "  ";
+			if ( mutatieNaamOmschrijvingString != null && !mutatieNaamOmschrijvingString.isEmpty( ) )
+				mutatieDebCredString += mutatieNaamOmschrijvingString.trim( );
+			if ( mutatieDebCredString.isEmpty( ) ) mutatieDebCredString = "-";
+			mutatieDebCredLabel.setText( "in mutatie: " + mutatieDebCredString );
+
 			debCredId = 0; // De debiteur/crediteur is nog niet bepaald
-			setMutatieDebCredLabels( );
+			setDebCredLabels( );
 
 			try {
 				mutatieBedrag = Double.parseDouble( mutatieResultSet.getString( 4 ).replace( ',', '.' ) );
@@ -826,13 +833,8 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 				debCredId = 0;
 				rubriekId = 0;
 				rubriekComboBox.setSelectedRubriekId( rubriekId );
-				setMutatieDebCredLabels( );
+				setDebCredLabels( );
 				setupRekeningMutatieTable( );
-
-				JOptionPane.showMessageDialog( parentFrame,
-						"No Deb/Cred match found for " + mutatieNaamOmschrijvingString,
-						"Process Rabobank mutaties",
-						JOptionPane.INFORMATION_MESSAGE);
 
 				DebCredDialog debCredDialog = new DebCredDialog( connection, parentFrame,
 						debCredId,
@@ -842,13 +844,12 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 
 				// Get the deb/cred data from the deb/cred dialog
 				debCredId = debCredDialog.getDebCredId( );
+				debCredNaamString = debCredDialog.getDebCredString( );
 				rubriekId = debCredDialog.getRubriekId( );
-				mutatieTegenRekeningString = debCredDialog.getDebCredRekeningString( );
-				mutatieNaamOmschrijvingString = debCredDialog.getDebCredString( );
 			}
 
 			// Set the deb/cred name and id labels
-			setMutatieDebCredLabels();
+			setDebCredLabels();
 
 			// Set up the rubriek combobox and rekening_mutatie table for the selected rubriek and deb-cred id
 			rubriekComboBox.setSelectedRubriekId( rubriekId );
@@ -869,7 +870,7 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 			// with escaped quotes (the quadruple slashes are really necessary)
 			final Matcher quoteMatcher = quotePattern.matcher( mutatieNaamOmschrijvingString );
 			final String mutatieNaamOmschrijvingTest = quoteMatcher.replaceAll( "\\\\'" ).toUpperCase( );
-			final String queryDebCred = "SELECT deb_cred_id, rubriek_id, deb_cred" +
+			final String queryDebCred = "SELECT deb_cred_id, deb_cred, rubriek_id" +
 					" FROM deb_cred WHERE rekening = '" + mutatieTegenRekeningString +
 					"' AND ( LOCATE( UPPER( deb_Cred ), '" + mutatieNaamOmschrijvingTest.toUpperCase( ) + "' )" +
 					" OR LOCATE( UPPER( deb_Cred ), '" + mutatieMededelingenString.toUpperCase( ) + "' )" +
@@ -884,15 +885,15 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 				logger.fine( "Match gevonden voor mutatie naam_omschrijving: " + mutatieNaamOmschrijvingString +
 						", mededelingen: " + mutatieMededelingenString );
 				debCredId = resultSet.getInt( 1 );
-				rubriekId = resultSet.getInt( 2 );
-				mutatieNaamOmschrijvingString = resultSet.getString( 3 );
+				debCredNaamString = resultSet.getString( 2 );
+				rubriekId = resultSet.getInt( 3 );
 
 				// Controleer of er meer dan een deb/cred gevonden is
 				if ( resultSet.next( ) ) {
 					JOptionPane.showMessageDialog( parentFrame,
-							"Meer dan een dev/cred gevonden:\n" +
+							"Meer dan een deb/cred gevonden:\n" +
 									"1) deb/cred: " + mutatieNaamOmschrijvingString + "\n" +
-									"2) deb/cred: " + resultSet.getString( 3 ),
+									"2) deb/cred: " + resultSet.getString( 2 ),
 							"Process ING mutaties",
 							JOptionPane.WARNING_MESSAGE );
 					return false;
@@ -903,6 +904,10 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 			logger.severe( "Exceptie voor deb/cred query: " + exception.getMessage() );
 		}
 
+		JOptionPane.showMessageDialog( parentFrame,
+				"Geen Deb/Cred gevonden voor: " + mutatieNaamOmschrijvingString,
+				"Process Rabobank mutaties",
+				JOptionPane.INFORMATION_MESSAGE);
 		return false;
 	}
 
@@ -949,18 +954,12 @@ public class ProcessRabobankMutaties extends JInternalFrame {
 		return 0;
 	}
 
-	private void setMutatieDebCredLabels( ) {
+	private void setDebCredLabels( ) {
 		// Store the Deb/Cred found in the omschrijving in the Deb/Cred label
-		String mutatieDebCredString = "";
-		if ( mutatieTegenRekeningString != null && !mutatieTegenRekeningString.isEmpty( ) )
-			mutatieDebCredString = mutatieTegenRekeningString + "  ";
-		if ( mutatieNaamOmschrijvingString != null && !mutatieNaamOmschrijvingString.isEmpty( ) )
-			mutatieDebCredString += mutatieNaamOmschrijvingString + "  ";
-		mutatieDebCredLabel.setText( mutatieDebCredString );
 		if ( debCredId == 0 ) {
-			mutatieDebCredIdLabel.setText( "(-)" );
+			debCredLabel.setText( "  gevonden: -" );
 		} else {
-			mutatieDebCredIdLabel.setText("(id = " + debCredId + ")  ");
+			debCredLabel.setText( "  gevonden: " + debCredNaamString );
 		}
 	}
 }
