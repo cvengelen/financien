@@ -724,13 +724,15 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 				Date mutatieDate = dateFormat.parse( mutatieDatumString );
 				calendar.setTime( mutatieDate );
 				jaarSpinner.setValue( calendar.get( Calendar.YEAR ) );
-				//maandSpinner.setValue( getMonth( ) );
+				maandSpinner.setValue( getMonth( ) );
 			} catch ( ParseException parseException ) {
 				logger.severe( "Datum parse exception: " + parseException.getMessage( ) );
 			}
 
 			mutatieOmschrijvingString = mutatieResultSet.getString( 2 );
 			mutatieOmschrijvingTextField.setText( mutatieOmschrijvingString );
+
+			volgNummerSpinner.setValue( 0 );
 
 			try {
 				mutatieBedrag = Double.parseDouble( mutatieResultSet.getString( 3 ) );
@@ -768,11 +770,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 				setDebCredLabels( );
 				setupRekeningMutatieTable( );
 
-				JOptionPane.showMessageDialog( parentFrame,
-						"No Deb/Cred match found for " + mutatieOmschrijvingString,
-						"Process Millennium mutaties",
-						JOptionPane.INFORMATION_MESSAGE );
-
+				// Start the DebCredDialog to get a Deb/Cred
 				DebCredDialog debCredDialog = new DebCredDialog( connection, parentFrame,
 						debCredId,
 						"",
@@ -825,7 +823,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 				// Controleer of er meer dan een deb/cred gevonden is
 				if ( resultSet.next( ) ) {
 					JOptionPane.showMessageDialog( parentFrame,
-							"Meer dan een dev/cred gevonden:\n" +
+							"Meer dan een deb/cred gevonden:\n" +
 									"1) deb/cred: " + debCredString + "\n" +
 									"2) deb/cred: " + resultSet.getString( 3 ),
 							"Process ING mutaties",
@@ -838,27 +836,10 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 			logger.severe( "Exceptie voor deb/cred in omschrijving: " + exception.getMessage( ) );
 		}
 
-/*		// Zoek de debiteur/crediteur met de zoekterm in het omschrijvingveld,
-		try {
-			final String queryDebCred = "SELECT deb_cred_id, rubriek_id, deb_cred" +
-					" FROM deb_cred WHERE LOCATE( UPPER( zoekterm ), '" + mutatieOmschrijvingString.toUpperCase( ) +
-					"' ) ORDER BY deb_cred_id DESC";
-
-			final Statement statement = connection.createStatement( );
-			final ResultSet resultSet = statement.executeQuery( queryDebCred );
-
-			// Controleer of debiteur/crediteur gevonden is
-			if ( resultSet.next( ) ) {
-				logger.info( "Match gevonden voor zoekterm in: "  + mutatieOmschrijvingString );
-				debCredId = resultSet.getInt( 1 );
-				rubriekId = resultSet.getInt( 2 );
-				debCredString = resultSet.getString( 3 );
-				return true;
-			}
-		} catch ( Exception exception ) {
-			logger.severe( "Exceptie voor deb/cred bij zoeken in deb_cred: " + exception.getMessage( ) );
-		}
-*/
+		JOptionPane.showMessageDialog( parentFrame,
+				"Geen Deb/Cred gevonden voor: " + mutatieOmschrijvingString,
+				"Process Millennium mutaties",
+				JOptionPane.INFORMATION_MESSAGE );
 		return false;
 	}
 
@@ -890,9 +871,9 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 			case Calendar.FEBRUARY:	 return 2;
 			case Calendar.MARCH:	 return 3;
 			case Calendar.APRIL:	 return 4;
-			case Calendar.MAY:	 return 5;
-			case Calendar.JUNE:	 return 6;
-			case Calendar.JULY:	 return 7;
+			case Calendar.MAY:		 return 5;
+			case Calendar.JUNE:		 return 6;
+			case Calendar.JULY:		 return 7;
 			case Calendar.AUGUST:	 return 8;
 			case Calendar.SEPTEMBER: return 9;
 			case Calendar.OCTOBER:	 return 10;
@@ -905,12 +886,11 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 	}
 
 	private void setDebCredLabels( ) {
-		// Store the Deb/Cred found in the omschrijving in the Deb/Cred label
-		if ( debCredString != null && !debCredString.isEmpty( ) ) debCredLabel.setText( debCredString + "  " );
-		if ( debCredId == 0 ) {
-			debCredIdLabel.setText( "(-)" );
+		// Store the found Deb/Cred in the Deb/Cred label
+		if ( debCredString == null || debCredString.isEmpty( ) ) {
+			debCredIdLabel.setText( "-" );
 		} else {
-			debCredIdLabel.setText( "(id = " + debCredId + ")  " );
+			debCredIdLabel.setText( debCredString );
 		}
 	}
 }
