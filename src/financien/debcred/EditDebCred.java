@@ -82,7 +82,6 @@ public class EditDebCred extends JInternalFrame {
 		debCredTable.getColumnModel( ).getColumn( 3 ).setPreferredWidth( 200 );  // zoekterm
 		debCredTable.getColumnModel( ).getColumn( 4 ).setPreferredWidth( 100 );  // rekening
 		debCredTable.getColumnModel( ).getColumn( 5 ).setPreferredWidth( 150 );  // rubriek
-		debCredTable.getColumnModel( ).getColumn( 6 ).setPreferredWidth(  50 );  // GT omschrijving nr
 
 		final DefaultCellEditor rubriekDefaultCellEditor =
 			new DefaultCellEditor( new RubriekComboBox( connection, 0, false ) );
@@ -372,7 +371,7 @@ public class EditDebCred extends JInternalFrame {
 		constraints.fill = GridBagConstraints.NONE;
 		container.add( buttonPanel, constraints );
 
-		setSize( 1200, 500 );
+		setSize( 1150, 500 );
 		setLocation(x, y);
 		setDefaultCloseOperation( JFrame.DISPOSE_ON_CLOSE );
 		setVisible( true );

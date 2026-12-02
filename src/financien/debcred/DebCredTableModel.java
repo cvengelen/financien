@@ -15,23 +15,22 @@ import java.util.regex.*;
 
 /**
  * TableModel for records in deb_cred
+ * @author Chris van Engelen
  */
 class DebCredTableModel extends AbstractTableModel {
 	private final Logger logger = Logger.getLogger( DebCredTableModel.class.getCanonicalName() );
 
 	private final Connection connection;
-	private final String[ ] headings = { "Id", "Deb/Cred", "Omschrijving", "Zoekterm", "Rekening",
-										 "Rubriek", "GT Omschr. Nr." };
+	private final String[ ] headings = { "Id", "Deb/Cred", "Omschrijving", "Zoekterm", "Rekening", "Rubriek" };
 
 	private static class DebCredRecord {
-		int	debCredId;
+		int	    debCredId;
 		String  debCredString;
 		String  omschrijvingString;
 		String  zoektermString;
 		String  rekeningString;
 		int	    rubriekId;
 		String  rubriekString;
-		int	    gtOmschrijvingNr;
 
 		DebCredRecord( int    debCredId,
 					   String debCredString,
@@ -39,8 +38,7 @@ class DebCredTableModel extends AbstractTableModel {
 					   String zoektermString,
 					   String rekeningString,
 					   int    rubriekId,
-					   String rubriekString,
-					   int    gtOmschrijvingNr ) {
+					   String rubriekString ) {
 			this.debCredId = debCredId;
 			this.debCredString = debCredString;
 			this.omschrijvingString = omschrijvingString;
@@ -48,7 +46,6 @@ class DebCredTableModel extends AbstractTableModel {
 			this.rekeningString = rekeningString;
 			this.rubriekId = rubriekId;
 			this.rubriekString = rubriekString;
-			this.gtOmschrijvingNr = gtOmschrijvingNr;
 		}
 
 		// Copy constructor
@@ -60,7 +57,6 @@ class DebCredTableModel extends AbstractTableModel {
 			this.rekeningString = debCredRecord.rekeningString;
 			this.rubriekId = debCredRecord.rubriekId;
 			this.rubriekString = debCredRecord.rubriekString;
-			this.gtOmschrijvingNr = debCredRecord.gtOmschrijvingNr;
 		}
 	}
 
@@ -99,7 +95,7 @@ class DebCredTableModel extends AbstractTableModel {
 			String debCredQueryString =
 				"SELECT deb_cred.deb_cred_id, " +
 				"deb_cred.deb_cred, deb_cred.omschrijving, deb_cred.zoekterm, deb_cred.rekening, " +
-				"deb_cred.rubriek_id, rubriek.rubriek, deb_cred.omschrijving_nr " +
+				"deb_cred.rubriek_id, rubriek.rubriek " +
 				"FROM deb_cred " +
 				"LEFT JOIN rubriek ON rubriek.rubriek_id = deb_cred.rubriek_id ";
 
@@ -126,12 +122,11 @@ class DebCredTableModel extends AbstractTableModel {
 					resultSet.getString(4),
 					resultSet.getString(5),
 					resultSet.getInt(6),
-					resultSet.getString(7),
-					resultSet.getInt(8)));
+					resultSet.getString(7)));
 			}
 
 			debCredRecordList.trimToSize( );
-			logger.info("Table shows " + debCredRecordList.size() + " deb_cred records");
+			logger.fine("Table shows " + debCredRecordList.size() + " deb_cred records" );
 
 			// Trigger update of table data
 			fireTableDataChanged( );
@@ -142,16 +137,15 @@ class DebCredTableModel extends AbstractTableModel {
 
 	public int getRowCount( ) { return debCredRecordList.size( ); }
 
-	public int getColumnCount( ) { return 7; }
+	public int getColumnCount( ) { return 6; }
 
 	// Indicate the class for each column for setting the correct default renderer
 	// see file:///home/cvengelen/java/tutorial/uiswing/components/table.html
 	public Class getColumnClass( int column ) {
-		switch ( column ) {
-			case 0: // Id
-			case 6:	// GT omschrijving nummer
-				return Integer.class;
-		}
+		// deb_cred_id
+		if ( column == 0) return Integer.class;
+
+		// All other columns
 		return String.class;
 	}
 
@@ -159,12 +153,10 @@ class DebCredTableModel extends AbstractTableModel {
 		// Only allow editing for the selected edit row
 		if ( row != editRow ) return false;
 
-		switch ( column ) {
-			case 0: // Id
-				// Do not allow editing
-				return false;
-		}
+		// deb_cred_id can, of course, not be edited
+		if ( column == 0 ) return false;
 
+		// All other columns can be edited
 		return true;
 	}
 
@@ -182,7 +174,6 @@ class DebCredTableModel extends AbstractTableModel {
 		if ( column == 3 ) return debCredRecord.zoektermString;
 		if ( column == 4 ) return debCredRecord.rekeningString;
 		if ( column == 5 ) return debCredRecord.rubriekString;
-		if ( column == 6 ) return debCredRecord.gtOmschrijvingNr;
 
 		return "";
 	}
@@ -221,11 +212,13 @@ class DebCredTableModel extends AbstractTableModel {
 
 				case 3:
 					String zoektermString = ( String )object;
-					if ( ( zoektermString == null ) && ( debCredRecord.zoektermString != null ) ) {
-						debCredRecord.zoektermString = "";
+					// Speciaal geval voor zoekterm: een lege zoekterm moet als null in de tabel gezet worden
+					if ( ( ( zoektermString == null ) || ( zoektermString.isEmpty( ) ) )
+							&& ( debCredRecord.zoektermString != null ) ) {
+						debCredRecord.zoektermString = null;
 						rowModified = true;
-					} else if ( ( zoektermString != null ) &&
-							( !zoektermString.equals( debCredRecord.zoektermString ) ) ) {
+					} else if ( ( ( zoektermString != null ) && ( !zoektermString.isEmpty( ) ) )
+							&& ( !zoektermString.equals( debCredRecord.zoektermString ) ) ) {
 						debCredRecord.zoektermString = zoektermString;
 						rowModified = true;
 					}
@@ -249,14 +242,6 @@ class DebCredTableModel extends AbstractTableModel {
 					if ( rubriekId != debCredRecord.rubriekId ) {
 						debCredRecord.rubriekId = rubriekId;
 						debCredRecord.rubriekString = ( String )object;
-						rowModified = true;
-					}
-					break;
-
-				case 6:
-					int gtOmschrijvingNr = ( Integer )object;
-					if ( gtOmschrijvingNr != debCredRecord.gtOmschrijvingNr ) {
-						debCredRecord.gtOmschrijvingNr = gtOmschrijvingNr;
 						rowModified = true;
 					}
 					break;
@@ -383,10 +368,10 @@ class DebCredTableModel extends AbstractTableModel {
 
 		String zoektermString = debCredRecord.zoektermString;
 		if ( ( ( zoektermString == null ) || ( zoektermString.isEmpty( ) ) ) &&
-				( originalDebCredRecord.zoektermString != null ) &&
-				( !originalDebCredRecord.zoektermString.isEmpty( ) ) ) {
-			updateString = addToUpdateString( updateString, "zoekterm = '' " );
-		} else if ( ( zoektermString != null ) &&
+				( originalDebCredRecord.zoektermString != null ) ) {
+			// Speciaal geval voor zoekterm: als de zoekterm leeg is, moet in de tabel de zoekterm op null gezet worden
+			updateString = addToUpdateString( updateString, "zoekterm = null " );
+		} else if ( ( zoektermString != null ) && ( !zoektermString.isEmpty( ) ) &&
 				( !zoektermString.equals( originalDebCredRecord.zoektermString ) ) ) {
 			// Matcher to find single quotes in zoekterm, in order to replace these
 			// with escaped quotes (the quadruple slashes are really necessary)
@@ -409,18 +394,13 @@ class DebCredTableModel extends AbstractTableModel {
 			updateString = addToUpdateString( updateString, "rubriek_id = " + debCredRecord.rubriekId );
 		}
 
-		if ( debCredRecord.gtOmschrijvingNr != originalDebCredRecord.gtOmschrijvingNr ) {
-			updateString = addToUpdateString( updateString,
-							  "omschrijving_nr = " + debCredRecord.gtOmschrijvingNr );
-		}
-
 		// Check if update is not necessary
 		if ( updateString == null ) return;
 
 		updateString = ( "UPDATE deb_cred SET " + updateString +
 				 " WHERE deb_cred_id = " + originalDebCredRecord.debCredId );
 
-		logger.info( "updateString: " + updateString );
+		logger.fine( "updateString: " + updateString );
 
 		try {
 			Statement statement = connection.createStatement( );
@@ -437,7 +417,6 @@ class DebCredTableModel extends AbstractTableModel {
 		}
 
 		// Store record in list
-		// logger.info( "storing record at row " + row );
 		debCredRecordList.set( row, debCredRecord );
 
 		// Initialise row modified status
