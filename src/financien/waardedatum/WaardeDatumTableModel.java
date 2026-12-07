@@ -21,11 +21,11 @@ class WaardeDatumTableModel extends AbstractTableModel {
     private final JFrame parentFrame;
 
     private final String[] headings = { "Rekening", "Type", "Saldo", "Koers", "Waarde",
-                                        "Inleg", "Waarde-Inleg", "R. direct", "R. som",
-                                        "Jaren som", "R. som/jaar", "R. 20150101/jaar" };
+                                        "In-Uit", "Winst", "Rendement",
+                                        "# Jaren", "Rendement/jaar", "Rendement vanaf" };
 
     // Class to store record in table model
-    private class WaardeDatumRecord {
+    static private class WaardeDatumRecord {
         int rekeningId;
         String rekeningString;
         int currencyId;
@@ -35,7 +35,6 @@ class WaardeDatumTableModel extends AbstractTableModel {
         Double waarde;
         Double inleg;
         Double waardeMinusInleg;
-        Double rendement;
         Double rendementTotaal;
         Double aantalJaren;
         Double rendementPerJaar;
@@ -50,7 +49,6 @@ class WaardeDatumTableModel extends AbstractTableModel {
                            Double waarde,
                            Double inleg,
                            Double waardeMinusInleg,
-                           Double rendement,
                            Double rendementTotaal,
                            Double aantalJaren,
                            Double rendementPerJaar,
@@ -64,7 +62,6 @@ class WaardeDatumTableModel extends AbstractTableModel {
             this.waarde = waarde;
             this.inleg = inleg;
             this.waardeMinusInleg = waardeMinusInleg;
-            this.rendement = rendement;
             this.rendementTotaal = rendementTotaal;
             this.aantalJaren = aantalJaren;
             this.rendementPerJaar = rendementPerJaar;
@@ -82,12 +79,12 @@ class WaardeDatumTableModel extends AbstractTableModel {
 
     void setupWaardeDatumTableModel( String datumString ) {
 
-        // Setup the table for the specified date
+        // Set up the table for the specified date
         try {
             String waardeDatumQueryString =
-                    "SELECT waarde.rekening_id, rekening.rekening, rekening.currency_id, rekening.type_id, waarde.saldo, waarde.koers, waarde.waarde," +
-                            " waarde.inleg, waarde.waarde_minus_inleg, waarde.rendement, " +
-                            " waarde.rendement_totaal, waarde.aantal_jaren, waarde.rendement_per_jaar, waarde.rendement_compare_per_jaar" +
+                    "SELECT waarde.rekening_id, rekening.rekening, rekening.currency_id, rekening.type_id, waarde.saldo," +
+                            "waarde.koers, waarde.waarde, waarde.inleg, waarde.waarde_minus_inleg, " +
+                            " waarde.rendement_totaal, waarde.aantal_jaren, waarde.rendement_per_jaar, waarde.rendement_vanaf" +
                             " FROM waarde" +
                             " LEFT JOIN rekening ON rekening.rekening_id = waarde.rekening_id" +
                             " WHERE waarde.datum = '" + datumString + "'" +
@@ -113,8 +110,7 @@ class WaardeDatumTableModel extends AbstractTableModel {
                         resultSet.getDouble( 10 ),
                         resultSet.getDouble( 11 ),
                         resultSet.getDouble( 12 ),
-                        resultSet.getDouble( 13 ),
-                        resultSet.getDouble( 14 ) ) );
+                        resultSet.getDouble( 13 ) ) );
             }
 
             waardeDatumRecordList.trimToSize( );
@@ -135,7 +131,7 @@ class WaardeDatumTableModel extends AbstractTableModel {
         return waardeDatumRecordList.size( );
     }
 
-    public int getColumnCount( ) { return 12; }
+    public int getColumnCount( ) { return 11; }
 
     // Indicate the class for each column for setting the correct default renderer
     // see file:///home/cvengelen/java/tutorial/uiswing/components/table.html
@@ -170,11 +166,10 @@ class WaardeDatumTableModel extends AbstractTableModel {
         if ( column == 4 ) return waardeDatumRecord.waarde;
         if ( column == 5 ) return waardeDatumRecord.inleg;
         if ( column == 6 ) return waardeDatumRecord.waardeMinusInleg;
-        if ( column == 7 ) return waardeDatumRecord.rendement;
-        if ( column == 8 ) return waardeDatumRecord.rendementTotaal;
-        if ( column == 9 ) return waardeDatumRecord.aantalJaren;
-        if ( column == 10 ) return waardeDatumRecord.rendementPerJaar;
-        if ( column == 11 ) return waardeDatumRecord.rendementComparePerJaar;
+        if ( column == 7 ) return waardeDatumRecord.rendementTotaal;
+        if ( column == 8 ) return waardeDatumRecord.aantalJaren;
+        if ( column == 9 ) return waardeDatumRecord.rendementPerJaar;
+        if ( column == 10 ) return waardeDatumRecord.rendementComparePerJaar;
 
         return "";
     }
