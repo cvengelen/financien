@@ -253,7 +253,7 @@ public class EditDebCred extends JInternalFrame {
 
 						int result =
 							JOptionPane.showConfirmDialog( parentFrame,
-										   "Delete record for rekening " +
+										   "Delete record for Deb/Cred " +
 										   debCredTableModel.getDebCredString( selectedRow ) +
 										   " in deb_cred ?",
 										   "Delete deb/cred record",
