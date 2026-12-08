@@ -1,8 +1,6 @@
 package financien.millenniummutaties;
 
-import financien.gui.DebCredDialog;
-import financien.gui.RekeningMutatieTableModel;
-import financien.gui.RubriekComboBox;
+import financien.gui.*;
 import table.TableSorter;
 
 import javax.swing.*;
@@ -863,6 +861,18 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 		rekeningMutatieTable.getColumnModel( ).getColumn(  8 ).setPreferredWidth( 40 );   // Maand
 		rekeningMutatieTable.getColumnModel( ).getColumn(  9 ).setPreferredWidth( 250 );  // Omschrijving
 		rekeningMutatieTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 100 );  // Inleg Aandelen
+
+		final DefaultCellEditor rekeningDefaultCellEditor =
+				new DefaultCellEditor( new RekeningComboBox( connection, 0, 1, true ) );
+		rekeningMutatieTable.getColumnModel( ).getColumn( 1 ).setCellEditor( rekeningDefaultCellEditor );
+
+		final DefaultCellEditor rubriekDefaultCellEditor =
+				new DefaultCellEditor( new RubriekComboBox( connection, 0, false ) );
+		rekeningMutatieTable.getColumnModel( ).getColumn( 2 ).setCellEditor( rubriekDefaultCellEditor );
+
+		final DefaultCellEditor debCredDefaultCellEditor =
+				new DefaultCellEditor( new DebCredComboBox( connection, 0, "", true ) );
+		rekeningMutatieTable.getColumnModel( ).getColumn( 3 ).setCellEditor( debCredDefaultCellEditor );
 	}
 
 	private int getMonth( ) {
