@@ -915,7 +915,7 @@ public class ProcessIngMutaties extends JInternalFrame {
 		rekeningMutatieTable.getColumnModel( ).getColumn(  7 ).setPreferredWidth( 40 );   // Jaar
 		rekeningMutatieTable.getColumnModel( ).getColumn(  8 ).setPreferredWidth( 40 );   // Maand
 		rekeningMutatieTable.getColumnModel( ).getColumn(  9 ).setPreferredWidth( 250 );  // Omschrijving
-		rekeningMutatieTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 100 );  // Inleg Aandelen
+		rekeningMutatieTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 100 );  // Mutatie aandelen
 
 		final DefaultCellEditor rekeningDefaultCellEditor =
 				new DefaultCellEditor( new RekeningComboBox( connection, 0, 1, true ) );

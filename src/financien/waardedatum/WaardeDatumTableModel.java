@@ -21,8 +21,8 @@ class WaardeDatumTableModel extends AbstractTableModel {
     private final JFrame parentFrame;
 
     private final String[] headings = { "Rekening", "Type", "Saldo", "Koers", "Waarde",
-                                        "In-Uit", "Winst", "Rendement",
-                                        "# Jaren", "Rendement/jaar", "Rendement vanaf" };
+                                        "Mutaties aandelen", "Winst aandelen", "Rendement totaal",
+                                        "# Jaren", "Rendement per jaar", "Rendement vanaf" };
 
     // Class to store record in table model
     static private class WaardeDatumRecord {
@@ -33,8 +33,8 @@ class WaardeDatumTableModel extends AbstractTableModel {
         Double saldo;
         Double koers;
         Double waarde;
-        Double inleg;
-        Double waardeMinusInleg;
+        Double mutatiesAandelen;
+        Double winstAandelen;
         Double rendementTotaal;
         Double aantalJaren;
         Double rendementPerJaar;
@@ -47,8 +47,8 @@ class WaardeDatumTableModel extends AbstractTableModel {
                            Double saldo,
                            Double koers,
                            Double waarde,
-                           Double inleg,
-                           Double waardeMinusInleg,
+                           Double mutatiesAandelen,
+                           Double winstAandelen,
                            Double rendementTotaal,
                            Double aantalJaren,
                            Double rendementPerJaar,
@@ -60,8 +60,8 @@ class WaardeDatumTableModel extends AbstractTableModel {
             this.saldo = saldo;
             this.koers = koers;
             this.waarde = waarde;
-            this.inleg = inleg;
-            this.waardeMinusInleg = waardeMinusInleg;
+            this.mutatiesAandelen = mutatiesAandelen;
+            this.winstAandelen = winstAandelen;
             this.rendementTotaal = rendementTotaal;
             this.aantalJaren = aantalJaren;
             this.rendementPerJaar = rendementPerJaar;
@@ -83,7 +83,7 @@ class WaardeDatumTableModel extends AbstractTableModel {
         try {
             String waardeDatumQueryString =
                     "SELECT waarde.rekening_id, rekening.rekening, rekening.currency_id, rekening.type_id, waarde.saldo," +
-                            "waarde.koers, waarde.waarde, waarde.inleg, waarde.waarde_minus_inleg, " +
+                            "waarde.koers, waarde.waarde, waarde.mutaties_aandelen, waarde.winst_aandelen, " +
                             " waarde.rendement_totaal, waarde.aantal_jaren, waarde.rendement_per_jaar, waarde.rendement_vanaf" +
                             " FROM waarde" +
                             " LEFT JOIN rekening ON rekening.rekening_id = waarde.rekening_id" +
@@ -164,8 +164,8 @@ class WaardeDatumTableModel extends AbstractTableModel {
         if ( column == 2 ) return waardeDatumRecord.saldo;
         if ( column == 3 ) return waardeDatumRecord.koers;
         if ( column == 4 ) return waardeDatumRecord.waarde;
-        if ( column == 5 ) return waardeDatumRecord.inleg;
-        if ( column == 6 ) return waardeDatumRecord.waardeMinusInleg;
+        if ( column == 5 ) return waardeDatumRecord.mutatiesAandelen;
+        if ( column == 6 ) return waardeDatumRecord.winstAandelen;
         if ( column == 7 ) return waardeDatumRecord.rendementTotaal;
         if ( column == 8 ) return waardeDatumRecord.aantalJaren;
         if ( column == 9 ) return waardeDatumRecord.rendementPerJaar;

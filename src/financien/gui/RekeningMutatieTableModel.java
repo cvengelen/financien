@@ -25,7 +25,7 @@ public class RekeningMutatieTableModel extends AbstractTableModel {
 
 	private final String[ ] headings = { "Datum", "Rekening", "Rubriek", "Deb/Cred",
 			"In", "Uit", "Nr", "Jaar", "Maand",
-			"Omschrijving", "Inleg Aandelen" };
+			"Omschrijving", "Mutatie aandelen" };
 
 	private static class RekeningMutatieRecord {
 		String  datumString;
@@ -42,7 +42,7 @@ public class RekeningMutatieTableModel extends AbstractTableModel {
 		int     jaar;
 		int     maand;
 		String  omschrijvingString;
-		double  inlegAandelen;
+		double  mutatieAandelen;
 
 		RekeningMutatieRecord( String  datumString,
 							   int     rekeningId,
@@ -58,7 +58,7 @@ public class RekeningMutatieTableModel extends AbstractTableModel {
 							   int     jaar,
 							   int     maand,
 							   String  omschrijvingString,
-							   double  inlegAandelen ) {
+							   double  mutatieAandelen ) {
 			this.datumString = datumString;
 			this.rekeningId = rekeningId;
 			this.rekeningString = rekeningString;
@@ -73,7 +73,7 @@ public class RekeningMutatieTableModel extends AbstractTableModel {
 			this.jaar = jaar;
 			this.maand = maand;
 			this.omschrijvingString = omschrijvingString;
-			this.inlegAandelen = inlegAandelen;
+			this.mutatieAandelen = mutatieAandelen;
 		}
 
 		// Copy constructor
@@ -92,7 +92,7 @@ public class RekeningMutatieTableModel extends AbstractTableModel {
 			this.jaar = rekeningMutatieRecord.jaar;
 			this.maand = rekeningMutatieRecord.maand;
 			this.omschrijvingString = rekeningMutatieRecord.omschrijvingString;
-			this.inlegAandelen = rekeningMutatieRecord.inlegAandelen;
+			this.mutatieAandelen = rekeningMutatieRecord.mutatieAandelen;
 		}
 	}
 
@@ -148,7 +148,7 @@ public class RekeningMutatieTableModel extends AbstractTableModel {
 							"rekening_mutatie.rubriek_id, rubriek.rubriek, " +
 							"rekening_mutatie.deb_cred_id, deb_cred.deb_cred, deb_cred.rekening, " +
 							"mutatie_in, mutatie_uit, volgnummer, jaar, maand, " +
-							"rekening_mutatie.omschrijving, rekening_mutatie.inleg_aandelen " +
+							"rekening_mutatie.omschrijving, rekening_mutatie.mutatie_aandelen " +
 							"FROM rekening_mutatie " +
 							"LEFT JOIN rekening ON rekening.rekening_id = rekening_mutatie.rekening_id " +
 							"LEFT JOIN rubriek ON rubriek.rubriek_id = rekening_mutatie.rubriek_id " +
@@ -275,7 +275,7 @@ public class RekeningMutatieTableModel extends AbstractTableModel {
 
 			case 4: // mutatieIn
 			case 5: // mutatieUit
-			case 10: // inlegAandelen
+			case 10: // mutatieAandelen
 				return Double.class;
 		}
 
@@ -307,7 +307,7 @@ public class RekeningMutatieTableModel extends AbstractTableModel {
 		if ( column ==  7 ) return rekeningMutatieRecord.jaar;
 		if ( column ==  8 ) return rekeningMutatieRecord.maand;
 		if ( column ==  9 ) return rekeningMutatieRecord.omschrijvingString;
-		if ( column == 10 ) return rekeningMutatieRecord.inlegAandelen;
+		if ( column == 10 ) return rekeningMutatieRecord.mutatieAandelen;
 
 		return "";
 	}
@@ -413,9 +413,9 @@ public class RekeningMutatieTableModel extends AbstractTableModel {
 					break;
 
 				case 10:
-					double inlegAandelen = ( Double )object;
-					if ( inlegAandelen != rekeningMutatieRecord.inlegAandelen ) {
-						rekeningMutatieRecord.inlegAandelen = inlegAandelen;
+					double mutatieAandelen = ( Double )object;
+					if ( mutatieAandelen != rekeningMutatieRecord.mutatieAandelen ) {
+						rekeningMutatieRecord.mutatieAandelen = mutatieAandelen;
 						rowModified = true;
 					}
 					break;
@@ -633,9 +633,9 @@ public class RekeningMutatieTableModel extends AbstractTableModel {
 					"omschrijving = '" + quoteMatcher.replaceAll( "\\\\'" ) + "'" );
 		}
 
-		if ( rekeningMutatieRecord.inlegAandelen != originalRekeningMutatieRecord.inlegAandelen ) {
+		if ( rekeningMutatieRecord.mutatieAandelen != originalRekeningMutatieRecord.mutatieAandelen ) {
 			updateString = addToUpdateString( updateString,
-					"inleg_aandelen = " + rekeningMutatieRecord.inlegAandelen );
+					"mutatie_aandelen = " + rekeningMutatieRecord.mutatieAandelen );
 		}
 
 		// Check if update is not necessary

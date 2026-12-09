@@ -849,7 +849,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 		// Setup the tableSorter again so that the TableSorter gets the new table size (# rows)
 		rekeningMutatieTableSorter.setTableModel( rekeningMutatieTableModel );
 
-		// Need to setup preferred column width up again
+		// Need to set up preferred column width up again
 		rekeningMutatieTable.getColumnModel( ).getColumn(  0 ).setPreferredWidth( 100 );  // Datum
 		rekeningMutatieTable.getColumnModel( ).getColumn(  1 ).setPreferredWidth( 150 );  // Rekening
 		rekeningMutatieTable.getColumnModel( ).getColumn(  2 ).setPreferredWidth( 150 );  // Rubriek
@@ -860,7 +860,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 		rekeningMutatieTable.getColumnModel( ).getColumn(  7 ).setPreferredWidth( 40 );   // Jaar
 		rekeningMutatieTable.getColumnModel( ).getColumn(  8 ).setPreferredWidth( 40 );   // Maand
 		rekeningMutatieTable.getColumnModel( ).getColumn(  9 ).setPreferredWidth( 250 );  // Omschrijving
-		rekeningMutatieTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 100 );  // Inleg Aandelen
+		rekeningMutatieTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 100 );  // Mutatie aandelen
 
 		final DefaultCellEditor rekeningDefaultCellEditor =
 				new DefaultCellEditor( new RekeningComboBox( connection, 0, 1, true ) );

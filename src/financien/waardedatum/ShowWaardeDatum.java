@@ -240,16 +240,16 @@ public class ShowWaardeDatum extends JInternalFrame {
 
 		waardeDatumTable.setAutoResizeMode( JTable.AUTO_RESIZE_OFF );
 		waardeDatumTable.getColumnModel( ).getColumn( 0 ).setPreferredWidth( 200 );  // Rekening
-		waardeDatumTable.getColumnModel( ).getColumn( 1 ).setPreferredWidth( 50 );  // Rekening Type Id
+		waardeDatumTable.getColumnModel( ).getColumn( 1 ).setPreferredWidth( 40 );   // Rekening Type Id
 		waardeDatumTable.getColumnModel( ).getColumn( 2 ).setPreferredWidth( 110 );  // Saldo
 		waardeDatumTable.getColumnModel( ).getColumn( 3 ).setPreferredWidth( 110 );  // Koers
 		waardeDatumTable.getColumnModel( ).getColumn( 4 ).setPreferredWidth( 110 );  // Waarde
-		waardeDatumTable.getColumnModel( ).getColumn( 5 ).setPreferredWidth( 110 );  // Inleg
-		waardeDatumTable.getColumnModel( ).getColumn( 6 ).setPreferredWidth( 110 );  // Waarde-Inleg
-		waardeDatumTable.getColumnModel( ).getColumn( 7 ).setPreferredWidth( 60 );  // Rendement
-		waardeDatumTable.getColumnModel( ).getColumn( 8 ).setPreferredWidth( 60 );  // RendementTotaal
-		waardeDatumTable.getColumnModel( ).getColumn( 9 ).setPreferredWidth( 60 );  // AantalJaren
-		waardeDatumTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 60 );  // RendementPerJaar
+		waardeDatumTable.getColumnModel( ).getColumn( 5 ).setPreferredWidth( 110 );  // Mutaties aandelen
+		waardeDatumTable.getColumnModel( ).getColumn( 6 ).setPreferredWidth( 110 );  // Winst aandelen
+		waardeDatumTable.getColumnModel( ).getColumn( 7 ).setPreferredWidth( 110 );  // Rendement totaal
+		waardeDatumTable.getColumnModel( ).getColumn( 8 ).setPreferredWidth( 60 );   // Aantal jaren
+		waardeDatumTable.getColumnModel( ).getColumn( 9 ).setPreferredWidth( 110 );  // Rendement per jaar
+		waardeDatumTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 110 ); // Rendement vanaf
 
 		// Set vertical size just enough for 20 entries
 		waardeDatumTable.setPreferredScrollableViewportSize( new Dimension( 1200, 320 ) );
@@ -289,19 +289,19 @@ public class ShowWaardeDatum extends JInternalFrame {
 						break;
 
 					case  4:        // Waarde
-					case  5:        // Inleg
-					case  6:        // Waarde - inleg
+					case  5:        // Mutaties aandelen
+					case  6:        // Winst aandelen
 						this.setText( euroDecimalFormat.format( ( ( Double ) object ).doubleValue( ) ) );
 						break;
-					case  7:        // RendementTotaal
-					case  9:        // RendementPerJaar
-					case 10:        // RendementComparePerJaar
+					case  7:        // Rendement totaal
+					case  9:        // Rendement per jaar
+					case 10:        // Rendement vanaf
 						this.setText( percentDecimalFormat.format( ( ( Double ) object ).doubleValue( ) ) );
 						break;
-					case 8:         // aantal jaren
+					case 8:         // Aantal jaren
 						this.setText( String.format( "%.2f", ( Double )object ) );
 						break;
-					default:    // Unexpected column: just return the string related to the object
+					default:        // Unexpected column: just return the string related to the object
 						logger.severe( "Unexpected column: " + column );
 						this.setText( object.toString( ) );
 				}
@@ -564,7 +564,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 		// Setup the waarde datum table model for the specified date
 		waardeDatumTableModel.setupWaardeDatumTableModel( waardeDatumString );
 
-		// Setup the tableSorter again so that the TableSorter gets the new table size (# rows)
+		// Set up the tableSorter again so that the TableSorter gets the new table size (# rows)
 		waardeDatumTableSorter.setTableModel( waardeDatumTableModel );
 
 		// Need to set column width again
@@ -573,10 +573,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 		waardeDatumTable.getColumnModel( ).getColumn(  2 ).setPreferredWidth( 110 );  // Saldo
 		waardeDatumTable.getColumnModel( ).getColumn(  3 ).setPreferredWidth( 110 );  // Koers
 		waardeDatumTable.getColumnModel( ).getColumn(  4 ).setPreferredWidth( 110 );  // Waarde
-		waardeDatumTable.getColumnModel( ).getColumn(  5 ).setPreferredWidth( 110 );  // Inleg
-		waardeDatumTable.getColumnModel( ).getColumn(  6 ).setPreferredWidth( 110 );  // Waarde-Inleg
+		waardeDatumTable.getColumnModel( ).getColumn(  5 ).setPreferredWidth( 110 );  // Mutaties aandelen
+		waardeDatumTable.getColumnModel( ).getColumn(  6 ).setPreferredWidth( 110 );  // Winst aandelen
 		waardeDatumTable.getColumnModel( ).getColumn(  7 ).setPreferredWidth( 100 );  // Rendement totaal
-		waardeDatumTable.getColumnModel( ).getColumn(  8 ).setPreferredWidth(  60 );  // Jaren
+		waardeDatumTable.getColumnModel( ).getColumn(  8 ).setPreferredWidth(  60 );  // Aantal jaren
 		waardeDatumTable.getColumnModel( ).getColumn(  9 ).setPreferredWidth( 100 );  // Rendement per jaar
 		waardeDatumTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 100 );  // Rendement vanaf
 	}
@@ -748,8 +748,8 @@ public class ShowWaardeDatum extends JInternalFrame {
 				double koers = 0.0;
 				double splitsFactor = 1.0;
 				String koersString = "";
-				double inlegAandelenTotaal = 0;
-				double waardeMinusInleg = 0;
+				double mutatieAandelenSom = 0;
+				double winstAandelen = 0;
 				double rendementPerDag = 0;
 				double rendementPerJaar = 0;
 				double rendementTotaal = 0;
@@ -895,34 +895,35 @@ public class ShowWaardeDatum extends JInternalFrame {
 
 					// Rendement berekening
 					try {
-						Statement inlegStatement = connection.createStatement( );
-						ResultSet inlegResultSet =
-								inlegStatement.executeQuery( "SELECT inleg_aandelen, datum" +
+						Statement mutatieAandelenStatement = connection.createStatement( );
+						ResultSet mutatieAandelenResultSet =
+								mutatieAandelenStatement.executeQuery( "SELECT mutatie_aandelen, datum" +
 										" FROM rekening_mutatie " +
 										" LEFT JOIN rubriek ON rekening_mutatie.rubriek_id = rubriek.rubriek_id " +
 										" WHERE rekening_id = " + rekeningId +
 										" AND rubriek.groep_id = 1000 " +
 										" AND datum >= '" + startDatumString + "'" +
 										" AND datum <= '" + waardeDatumString + "'" +
-										" AND NOT inleg_aandelen IS NULL" +
+										" AND NOT mutatie_aandelen IS NULL" +
 										" ORDER BY datum" );
 
 						logger.fine( "rendement aandelen voor " + rekeningString );
 
 						// 20160101: nieuwe berekening
-						// De waarde is de som over de inleg, plus voor elke inleg de inleg maal het rendement per dag,
-                        // maal het aantal dagen tot de waarde datum.
+						// De waarde is de som over de mutaties,
+						//    plus voor elke mutatie het bedrag van de mutatie maal het rendement per dag,
+                        //    maal het aantal dagen tot de waarde datum.
 						// In formule:
-						//   waarde = som(inleg(i)) + som( rendementPerDag * inleg(i) * dagenTotWaardeDatumDate(i) )
+						//   waarde = som(mutatie(i)) + som(rendementPerDag * mutatie(i) * dagenTotWaardeDatumDate(i))
 						// Het rendement per dag kan uit de som gehaald worden:
-						//   waarde = som(inleg(i)) + rendementPerDag * som( inleg(i) * dagenTotWaardeDatumDate(i) )
+						//   waarde = som(mutatie(i)) + rendementPerDag * som(mutatie(i) * dagenTotWaardeDatumDate(i))
 						// En dus kan het rendement per dag bepaald worden met:
-						//   rendementPerDag = ( waarde - som(inleg(i) ) / som( inleg(i) * dagenTotWaardeDatumDate(i) )
+						//   rendementPerDag = (waarde - som(mutatie(i)) / som(mutatie(i) * dagenTotWaardeDatumDate(i))
 
 						final GregorianCalendar gregorianCalendar = new GregorianCalendar( );
 						gregorianCalendar.setTime( waardeDatumDate );
 						final long waardeDatumTimeInMillis = gregorianCalendar.getTimeInMillis();
-						double somInlegMaalDagenTotWaardeDatum = 0;
+						double somMutatieMaalDagenTotWaardeDatum = 0;
 						long dagTotaal = 0;
 
 						// 20160101: test rendement vanaf compare datum 2015-01-01
@@ -949,66 +950,67 @@ public class ShowWaardeDatum extends JInternalFrame {
 						long waardeVanafTimeInMillis = gregorianCalendar.getTimeInMillis( );
 						long waardeVanafDiffTimeInDays = ( waardeDatumTimeInMillis - waardeVanafTimeInMillis ) / milliSecondsPerDay;
 
-						// Som over de waarde op de vanaf datum en de inleg (in/uit) tussen de vanaf datum en de waarde datum
-						double somWaardeVanafPlusInleg = waardeOpVanafDatum;
+						// Som over de waarde op de vanaf datum en de mutaties (in/uit) tussen de vanaf datum en de waarde datum
+						double waardeVanafMutatieAandelenSom = waardeOpVanafDatum;
 
-						// Som over de waarde op de vanaf datum/inleg, maal het aantal dagen dat de waarde op de vanaf datum/inleg rendement heeft gegeven
-						double somWaardeVanafInlegMaalDagenTotWaardeDatum = waardeOpVanafDatum * waardeVanafDiffTimeInDays;
+						// Som over de waarde op de vanaf datum of de mutatie,
+						//   maal het aantal dagen dat de waarde op de vanaf datum of de mutatie rendement heeft gegeven
+						double waardeVanafMutatieAandelenMaalDagenTotWaardeDatumSom = waardeOpVanafDatum * waardeVanafDiffTimeInDays;
 						logger.fine( "Vanaf datum: " + waardeVanafDate +
 								", delta dagen: " + waardeVanafDiffTimeInDays + ", vanaf waarde: " + waardeOpVanafDatum );
 
-						// Loop over alle inleggingen in het fonds op of na de startdatum
+						// Loop over alle mutaties in het fonds op of na de startdatum
 						boolean first = true;
-						while ( inlegResultSet.next( ) ) {
-							final double inlegAandelen = inlegResultSet.getDouble( 1 );
-							final Date inlegAandelenDate = inlegResultSet.getDate( 2 );
+						while ( mutatieAandelenResultSet.next( ) ) {
+							final double mutatieAandelen = mutatieAandelenResultSet.getDouble( 1 );
+							final Date mutatieAandelenDate = mutatieAandelenResultSet.getDate( 2 );
 
-							// Som over de inleg (in/uit)
-							inlegAandelenTotaal += inlegAandelen;
+							// Som over de mutaties
+							mutatieAandelenSom += mutatieAandelen;
 
 							// 20160101: nieuwe berekening
-							// Bepaal aantal dagen van inleg datum tot de waarde datum
-							gregorianCalendar.setTime( inlegAandelenDate );
-							long inlegAandelenTimeInMillis = gregorianCalendar.getTimeInMillis( );
-							long inlegAandelenDiffTimeInDays = ( waardeDatumTimeInMillis - inlegAandelenTimeInMillis ) / milliSecondsPerDay;
+							// Bepaal aantal dagen van mutatie datum tot de waarde datum
+							gregorianCalendar.setTime( mutatieAandelenDate );
+							long mutatieAandelenTimeInMillis = gregorianCalendar.getTimeInMillis( );
+							long mutatieAandelenDiffTimeInDays = ( waardeDatumTimeInMillis - mutatieAandelenTimeInMillis ) / milliSecondsPerDay;
 
 							// Controleer of de waarde op de vanaf datum 0 was: dus voor de startdatum van het fonds,
-							// en of dit de eerste inleg is
+							// en of dit de eerste mutatie is
 							if ( first && ( waardeOpVanafDatum == 0 ) ) {
-								// Zet de vanaf datum ook op de datum van de eerste inleg
-								waardeVanafDiffTimeInDays = inlegAandelenDiffTimeInDays;
+								// Zet de vanaf datum ook op de datum van de eerste mutatie
+								waardeVanafDiffTimeInDays = mutatieAandelenDiffTimeInDays;
 								logger.fine( "waarde op vanaf datum: " + waardeOpVanafDatum +
-										", vanaf datum gezet op datum eerste inleg: " + waardeVanafDiffTimeInDays );
+										", vanaf datum gezet op datum eerste mutatie: " + waardeVanafDiffTimeInDays );
 							}
 							first = false;
 
-							// Som over de inleg maal het aantal dagen dat de inleg rendement heeft gegeven
-							somInlegMaalDagenTotWaardeDatum += inlegAandelen * inlegAandelenDiffTimeInDays;
-							logger.fine( "inleg datum: " + inlegAandelenDate.toString( ) + ", delta dagen: " + inlegAandelenDiffTimeInDays +
-									", inleg: " + inlegAandelen + ", som( inleg(i) * dagenTotWaardeDatumDate(i)): " + somInlegMaalDagenTotWaardeDatum );
+							// Som over de mutatie maal het aantal dagen dat de mutatie rendement heeft gegeven
+							somMutatieMaalDagenTotWaardeDatum += mutatieAandelen * mutatieAandelenDiffTimeInDays;
+							logger.fine( "Mutatie datum: " + mutatieAandelenDate.toString( ) + ", delta dagen: " + mutatieAandelenDiffTimeInDays +
+									", mutatie: " + mutatieAandelen + ", som(mutatie(i) * dagenTotWaardeDatumDate(i)): " + somMutatieMaalDagenTotWaardeDatum );
 
-							// Enkel ter controle: het aantal dagen vanaf de eerste inleg tot de waarde datum
-							if ( dagTotaal == 0 ) dagTotaal = inlegAandelenDiffTimeInDays;
+							// Enkel ter controle: het aantal dagen vanaf de eerste mutatie tot de waarde datum
+							if ( dagTotaal == 0 ) dagTotaal = mutatieAandelenDiffTimeInDays;
 
-							// Controleer of de inleg na de vanaf datum ligt
-							if ( inlegAandelenDate.after( waardeVanafDate ) ) {
-								// Som over de waarde op de vanaf datum en alle inleg (in en uit) na de vanaf datum
-								somWaardeVanafPlusInleg += inlegAandelen;
-								somWaardeVanafInlegMaalDagenTotWaardeDatum += inlegAandelen * inlegAandelenDiffTimeInDays;
-								logger.fine("datum inleg (in/uit): " + inlegAandelenDate.toString() + ", som waarde en inleg: " + somWaardeVanafPlusInleg);
+							// Controleer of de mutatie na de vanaf datum ligt
+							if ( mutatieAandelenDate.after( waardeVanafDate ) ) {
+								// Som over de waarde op de vanaf datum en alle mutaties (in en uit) na de vanaf datum
+								waardeVanafMutatieAandelenSom += mutatieAandelen;
+								waardeVanafMutatieAandelenMaalDagenTotWaardeDatumSom += mutatieAandelen * mutatieAandelenDiffTimeInDays;
+								logger.fine("datum mutatie (in/uit): " + mutatieAandelenDate.toString() + ", som waarde en mutaties: " + waardeVanafMutatieAandelenSom);
 							}
 						}
 
 						// 20160101: Nieuwe berekening
-						waardeMinusInleg = waarde - inlegAandelenTotaal;
-						rendementPerDag = waardeMinusInleg / somInlegMaalDagenTotWaardeDatum;
+						winstAandelen = waarde - mutatieAandelenSom;
+						rendementPerDag = winstAandelen / somMutatieMaalDagenTotWaardeDatum;
 						rendementPerJaar = rendementPerDag * 365D;
 						rendementTotaal = rendementPerDag * dagTotaal;
 						aantalJaren = 1D * dagTotaal / 365D;
 						logger.fine( String.format( "Waarde nu: %s, aantal jaren: %.2f, rendementPerJaar: %.4f, rendementTotaal: %.4f", waarde, aantalJaren, rendementPerJaar, rendementTotaal ) );
 
 						// 20160101: rendement tussen de vanaf datum en de datum van de waarde
-						double rendementVanafPerDag = ( waarde - somWaardeVanafPlusInleg ) / somWaardeVanafInlegMaalDagenTotWaardeDatum;
+						double rendementVanafPerDag = ( waarde - waardeVanafMutatieAandelenSom ) / waardeVanafMutatieAandelenMaalDagenTotWaardeDatumSom;
 						rendementVanaf = rendementVanafPerDag * waardeVanafDiffTimeInDays;
 						double rendementVanafDatumTotWaardeDatum = rendementVanafPerDag * waardeVanafDiffTimeInDays;
 						double aantalJarenVanafDatumTotWaardeDatum = 1D * waardeVanafDiffTimeInDays / 365D;
@@ -1016,9 +1018,9 @@ public class ShowWaardeDatum extends JInternalFrame {
 					} catch ( SQLException sqlException ) {
 						JOptionPane.showMessageDialog( parentFrame,
 								sqlException.getMessage( ),
-								"Show waarde datum SQL exception in inleg",
+								"Show waarde datum SQL exception in mutatieAandelenStatement",
 								JOptionPane.ERROR_MESSAGE);
-						logger.severe( "SQLException in inlegStatement: " + sqlException.getMessage( ) );
+						logger.severe( "SQLException in mutatieAandelenStatement: " + sqlException.getMessage( ) );
 					}
 				}
 
@@ -1029,7 +1031,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 				try {
 					Statement waardeStatement = connection.createStatement( );
 					ResultSet waardeResultSet =
-							waardeStatement.executeQuery( "SELECT saldo, koers, waarde, inleg, waarde_minus_inleg," +
+							waardeStatement.executeQuery( "SELECT saldo, koers, waarde, mutaties_aandelen, winst_aandelen," +
 									" rendement, rendement_totaal, aantal_jaren, rendement_per_jaar, rendement_vanaf" +
 									" FROM waarde " +
 									" WHERE rekening_id = " + rekeningId +
@@ -1085,22 +1087,22 @@ public class ShowWaardeDatum extends JInternalFrame {
 												"  \t" + String.valueOf( koers - koersWaardeTable );
 							}
 
-							final double inlegWaardeTable = waardeResultSet.getDouble( 4 );
-							if ( Math.abs( inlegAandelenTotaal - inlegWaardeTable ) > 0.02 ) {
-								addToUpdateString( "inleg = " + inlegAandelenTotaal );
+							final double mutatieAandelenWaardeTable = waardeResultSet.getDouble( 4 );
+							if ( Math.abs( mutatieAandelenSom - mutatieAandelenWaardeTable ) > 0.02 ) {
+								addToUpdateString( "mutaties_aandelen = " + mutatieAandelenSom );
 								infoString +=
-										"\ninleg  \t\t" + inlegWaardeTable +
-												"  \t" + euroDecimalFormat.format( inlegAandelenTotaal ) +
-												"  \t" + String.valueOf( inlegAandelenTotaal - inlegWaardeTable );
+										"\nmutaties  \t\t" + mutatieAandelenWaardeTable +
+												"  \t" + euroDecimalFormat.format( mutatieAandelenSom ) +
+												"  \t" + String.valueOf( mutatieAandelenSom - mutatieAandelenWaardeTable );
 							}
 
-							final double waardeMinusInlegWaardeTable = waardeResultSet.getDouble( 5 );
-							if ( Math.abs( waardeMinusInleg - waardeMinusInlegWaardeTable ) > 0.02 ) {
-								addToUpdateString( "waarde_minus_inleg = " + waardeMinusInleg );
+							final double winstAandelenWaardeTable = waardeResultSet.getDouble( 5 );
+							if ( Math.abs( winstAandelen - winstAandelenWaardeTable ) > 0.02 ) {
+								addToUpdateString( "winst_aandelen = " + winstAandelen );
 								infoString +=
-										"\nwaarde-inleg  \t" + waardeMinusInlegWaardeTable +
-												"  \t" + euroDecimalFormat.format( waardeMinusInleg ) +
-												"  \t" + String.valueOf( waardeMinusInleg - waardeMinusInlegWaardeTable );
+										"\nwinst aandelen  \t" + winstAandelenWaardeTable +
+												"  \t" + euroDecimalFormat.format( winstAandelen ) +
+												"  \t" + String.valueOf( winstAandelen - winstAandelenWaardeTable );
 							}
 
 							final double rendementTotaalWaardeTable = waardeResultSet.getDouble( 7 );
@@ -1226,12 +1228,12 @@ public class ShowWaardeDatum extends JInternalFrame {
 							insertString +=
 									", koers = " + koers +
 											", splits_factor = " + splitsFactor +
-											", inleg  = " + inlegAandelenTotaal +
-											", waarde_minus_inleg = " + waardeMinusInleg;
+											", mutaties_aandelen = " + mutatieAandelenSom +
+											", winst_aandelen = " + winstAandelen;
 							infoString +=
 									"\nkoers:  \t" + koersString +
-											"\ninleg:  \t" + euroDecimalFormat.format( inlegAandelenTotaal ) +
-											"\nwaarde-inleg:  \t" + euroDecimalFormat.format( waardeMinusInleg );
+											"\nmutaties aandelen som:  \t" + euroDecimalFormat.format( mutatieAandelenSom ) +
+											"\nwinst aandelen:  \t" + euroDecimalFormat.format( winstAandelen );
 						}
 
 						logger.info( infoString + "\n" + "insertString: " + insertString + "\n" );

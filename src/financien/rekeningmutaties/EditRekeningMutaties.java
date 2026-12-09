@@ -478,14 +478,14 @@ public class EditRekeningMutaties extends JInternalFrame {
                     }
                     break;
 
-                case 10:	// Inleg aandelen
-                    final double inlegAandelen = ( Double )object;
-                    if ( inlegAandelen == 0 ) {
+                case 10:	// Mutatie aandelen
+                    final double mutatieAandelen = ( Double )object;
+                    if ( mutatieAandelen == 0 ) {
                         // Return empty string
                         this.setText( "" );
                     } else {
                         // Use the formatter user for normal accounts
-                        this.setText( mutatieDecimalFormat[ 1 ].format( inlegAandelen ) );
+                        this.setText( mutatieDecimalFormat[ 1 ].format( mutatieAandelen ) );
                     }
                     break;
 
@@ -824,7 +824,7 @@ public class EditRekeningMutaties extends JInternalFrame {
         rekeningMutatieTable.getColumnModel( ).getColumn(  7 ).setPreferredWidth( 40 );   // Jaar
         rekeningMutatieTable.getColumnModel( ).getColumn(  8 ).setPreferredWidth( 40 );   // Maand
         rekeningMutatieTable.getColumnModel( ).getColumn(  9 ).setPreferredWidth( 600 );  // Omschrijving
-        rekeningMutatieTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 100 );  // Inleg Aandelen
+        rekeningMutatieTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 100 );  // Mutatie Aandelen
 
         final DefaultCellEditor rekeningDefaultCellEditor =
             new DefaultCellEditor( new RekeningComboBox( connection, 0, selectedRekeningHouderId, true ) );
