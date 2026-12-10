@@ -95,6 +95,12 @@ public class Financien extends JFrame implements ActionListener {
         menuItem.addActionListener(this);
         menu.add(menuItem);
 
+        // Load ING Spaarrekening mutaties
+        menuItem = new JMenuItem("Load ING Spaarrekening mutaties");
+        menuItem.setActionCommand("loadIngSpaarrekeningMutaties");
+        menuItem.addActionListener(this);
+        menu.add(menuItem);
+
         // Process ING mutaties
         menuItem = new JMenuItem("Process ING mutaties", KeyEvent.VK_P);
         menuItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_P, InputEvent.ALT_MASK));
@@ -115,6 +121,22 @@ public class Financien extends JFrame implements ActionListener {
         // Process Rabobank mutaties
         menuItem = new JMenuItem("Process Rabobank mutaties");
         menuItem.setActionCommand("processRabobankMutaties");
+        menuItem.addActionListener(this);
+        menu.add(menuItem);
+
+        // Set up the Millennium menu
+        menu = new JMenu("Millennium");
+        menuBar.add(menu);
+
+        // Load Millennium mutaties
+        menuItem = new JMenuItem("Load Millennium mutaties");
+        menuItem.setActionCommand("loadMillenniumMutaties");
+        menuItem.addActionListener(this);
+        menu.add(menuItem);
+
+        // Process Millennium mutaties
+        menuItem = new JMenuItem("Process Millennium mutaties");
+        menuItem.setActionCommand("processMillenniumMutaties");
         menuItem.addActionListener(this);
         menu.add(menuItem);
 
@@ -193,16 +215,20 @@ public class Financien extends JFrame implements ActionListener {
         JInternalFrame internalFrame = null;
         if ("loadIngMutaties".equals(actionEvent.getActionCommand())) {
             internalFrame = new financien.ingmutaties.LoadIngMutaties( password, xOffset * openFrameCount, yOffset * openFrameCount );
+        } else if ("loadIngSpaarrekeningMutaties".equals(actionEvent.getActionCommand())) {
+            internalFrame = new financien.ingmutaties.LoadIngSpaarrekeningMutaties( password, xOffset * openFrameCount, yOffset * openFrameCount );
         } else if ("processIngMutaties".equals(actionEvent.getActionCommand())) {
             internalFrame = new financien.ingmutaties.ProcessIngMutaties( connection, this, xOffset * openFrameCount, yOffset * openFrameCount );
         } else if ("loadRabobankMutaties".equals(actionEvent.getActionCommand())) {
             internalFrame = new financien.rabobankmutaties.LoadRabobankMutaties(password, xOffset*openFrameCount, yOffset*openFrameCount);
         } else if ("processRabobankMutaties".equals(actionEvent.getActionCommand())) {
             internalFrame = new financien.rabobankmutaties.ProcessRabobankMutaties( connection, this, xOffset * openFrameCount, yOffset * openFrameCount );
+        } else if ("loadMillenniumMutaties".equals(actionEvent.getActionCommand())) {
+            internalFrame = new financien.millenniummutaties.LoadMillenniumMutaties(password, xOffset*openFrameCount, yOffset*openFrameCount);
+        } else if ("processMillenniumMutaties".equals(actionEvent.getActionCommand())) {
+            internalFrame = new financien.millenniummutaties.ProcessMillenniumMutaties( connection, this, xOffset * openFrameCount, yOffset * openFrameCount );
         } else if ("editRekeningMutaties".equals(actionEvent.getActionCommand())) {
             internalFrame = new financien.rekeningmutaties.EditRekeningMutaties( connection, this, xOffset * openFrameCount, yOffset * openFrameCount );
-        } else if ("editRekeningMutatiesRubriek".equals(actionEvent.getActionCommand())) {
-            internalFrame = new financien.rekeningmutatiesrubriek.EditRekeningMutatiesRubriek( connection, this, xOffset * openFrameCount, yOffset * openFrameCount );
         } else if ("editRekening".equals(actionEvent.getActionCommand())) {
             internalFrame = new financien.rekening.EditRekening( connection, this, xOffset * openFrameCount, yOffset * openFrameCount );
         } else if ("editDebCred".equals(actionEvent.getActionCommand())) {
