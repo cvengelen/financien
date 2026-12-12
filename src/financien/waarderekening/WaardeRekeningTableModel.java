@@ -20,10 +20,10 @@ class WaardeRekeningTableModel extends AbstractTableModel {
 	private final JFrame parentFrame;
 
 	private final String[ ] headings = { "Datum", "Saldo", "Koers", "Waarde",
-			"Mutaties", "Winst", "Rendement" };
+			"Mutaties aandelen", "Winst aandelen", "Rendement totaal" };
 
 	// Class to store record in table model
-	private class WaardeRekeningRecord {
+	private static class WaardeRekeningRecord {
 		String  datumString;
 		Double  saldo;
 		Double  koers;
@@ -74,13 +74,13 @@ class WaardeRekeningTableModel extends AbstractTableModel {
 
 			// Add all query results to the list
 			while ( resultSet.next( ) ) {
-				waardeRekeningRecordList.add( new WaardeRekeningRecord( resultSet.getString( 1 ),
-						resultSet.getDouble( 2 ),
-						resultSet.getDouble( 3 ),
-						resultSet.getDouble( 4 ),
-						resultSet.getDouble( 5 ),
-						resultSet.getDouble( 6 ),
-						resultSet.getDouble( 7 ) ) );
+				waardeRekeningRecordList.add(new WaardeRekeningRecord(resultSet.getString(1),
+                        resultSet.getDouble(2),
+                        resultSet.getDouble(3),
+                        resultSet.getDouble(4),
+                        resultSet.getDouble(5),
+                        resultSet.getDouble(6),
+                        resultSet.getDouble(7)));
 			}
 
 			waardeRekeningRecordList.trimToSize( );
@@ -103,7 +103,7 @@ class WaardeRekeningTableModel extends AbstractTableModel {
 
 	// Indicate the class for each column for setting the correct default renderer
 	// see file:///home/cvengelen/java/tutorial/uiswing/components/table.html
-	public Class getColumnClass( int column ) {
+	public Class<?> getColumnClass( int column ) {
 		switch ( column ) {
 			case 0:
 				return String.class;	// datum
