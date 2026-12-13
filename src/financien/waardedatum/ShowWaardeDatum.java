@@ -43,7 +43,6 @@ public class ShowWaardeDatum extends JInternalFrame {
 
 	private WaardeDatumComboBox waardeDatumComboBox;
 	private String selectedWaardeDatumString = null;
-	private String waardeDatumRendementVanafString = null;
 	private String selectedRendementVanafDatumString = null;
 
 	private static final SimpleDateFormat dateFormat = new SimpleDateFormat( "yyyy-MM-dd" );
@@ -56,12 +55,11 @@ public class ShowWaardeDatum extends JInternalFrame {
 
 	private final String[] rekeningTypeString = new String[ maximumRekeningTypeId + 1 ];
 	private final String[] rekeningTypeTotaalFieldString = new String[ maximumRekeningTypeId + 1 ];
-	private final JTextField[] rekeningTypeTotaalTextField = new JTextField[ maximumRekeningTypeId + 1 ];
 	private JTextField totaalTextField = new JTextField( );
 	private String selectQueryTotaalString;
 
-	private final HashMap<Integer, JLabel> rekeningTypeLabelHashMap = new HashMap<Integer, JLabel>();
-	private final HashMap<Integer, JTextField> rekeningTypeTotaalTextFieldHashMap = new HashMap<Integer, JTextField>();
+	private final HashMap<Integer, JLabel> rekeningTypeLabelHashMap = new HashMap<>();
+	private final HashMap<Integer, JTextField> rekeningTypeTotaalTextFieldHashMap = new HashMap<>();
 
 	private JTextField totaalKoersenDatumTextField = new JTextField( );
 	private String totaalKoersenDatumString = null;
@@ -131,12 +129,12 @@ public class ShowWaardeDatum extends JInternalFrame {
 		constraints.insets = new Insets( 5, 5, 5, 20 );
 		container.add( waardeDatumRendementVanafComboBox, constraints );
 
-		waardeDatumComboBox.addActionListener( ( ActionEvent actionEvent ) -> {
+		waardeDatumComboBox.addActionListener( ( ActionEvent _) -> {
 			// Get the selected waarde datum
 			selectedWaardeDatumString = waardeDatumComboBox.getSelectedWaardeDatumString( );
 
 			// Check if waarde datum has been selected
-			if ( ( selectedWaardeDatumString == null ) || ( selectedWaardeDatumString.length( ) == 0 ) ) {
+			if ( ( selectedWaardeDatumString == null ) || ( selectedWaardeDatumString.isEmpty( ) ) ) {
 				// Remove all items from the vanaf datum combobox
 				waardeDatumRendementVanafComboBox.removeAllItems( );
 
@@ -150,7 +148,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 			waardeDatumRendementVanafComboBox.setupWaardeVanafDatumComboBox( selectedWaardeDatumString );
 		} );
 
-		waardeDatumRendementVanafComboBox.addActionListener( ( ActionEvent actionEvent ) -> {
+		waardeDatumRendementVanafComboBox.addActionListener( ( ActionEvent _) -> {
 			// Get the selected waarde datum
 			selectedRendementVanafDatumString = waardeDatumRendementVanafComboBox.getSelectedWaardeDatumString( );
 		} );
@@ -399,8 +397,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 						selectedWaardeDatumString = waardeDatumComboBox.getSelectedWaardeDatumString( );
 
 						// Check if waarde datum has been selected
-						if ( ( selectedWaardeDatumString == null ) ||
-								( selectedWaardeDatumString.length( ) == 0 ) ) {
+						if ( ( selectedWaardeDatumString == null ) || ( selectedWaardeDatumString.isEmpty( ) ) ) {
 							JOptionPane.showMessageDialog( parentFrame,
 									"Geen datum geselecteerd",
 									"Waarde frame error",
@@ -410,7 +407,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 
 						// Update existing records in waarde and totaal for the selected date
 						if ( updateWaarde( actionCommandString, selectedWaardeDatumString ) ) {
-							// Setup the totaal fields and waarde table for the specified date
+							// Set up the totaal fields and waarde table for the specified date
 							setupWaardeDatumTable( selectedWaardeDatumString, container );
 						} else {
 							JOptionPane.showMessageDialog( parentFrame,
@@ -425,8 +422,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 						selectedWaardeDatumString = waardeDatumComboBox.getSelectedWaardeDatumString( );
 
 						// Check if waarde datum has been selected
-						if ( ( selectedWaardeDatumString == null ) ||
-								( selectedWaardeDatumString.length( ) == 0 ) ) {
+						if ( ( selectedWaardeDatumString == null ) || ( selectedWaardeDatumString.isEmpty( ) ) ) {
 							JOptionPane.showMessageDialog( parentFrame,
 									"Geen datum geselecteerd",
 									"Waarde frame error",
@@ -540,7 +536,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 			// used in DoubleRenderer for rendering Koers
 			totaalKoersenDatumString = totaalResultSet.getString( rekeningTypeId + 1 );
 
-			// Set the totaal koersen datum text field
+			// Set the totaal koersen-datum text-field
 			totaalKoersenDatumTextField.setText( totaalKoersenDatumString );
 
 			container.validate();
@@ -561,7 +557,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 			return;
 		}
 
-		// Setup the waarde datum table model for the specified date
+		// Set up the waarde datum table model for the specified date
 		waardeDatumTableModel.setupWaardeDatumTableModel( waardeDatumString );
 
 		// Set up the tableSorter again so that the TableSorter gets the new table size (# rows)
@@ -644,7 +640,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 			logger.severe( "SQLException in koersenDatumStatement: " + sqlException.getMessage( ) );
 		}
 
-		Date koersenDatumDate = null;
+		Date koersenDatumDate;
 		try {
 			koersenDatumDate = dateFormat.parse( koersenDatumString );
 		} catch ( ParseException parseException ) {
@@ -670,9 +666,9 @@ public class ShowWaardeDatum extends JInternalFrame {
 				rekeningTypeTotaal[ rekeningTypeId ] = 0;
 			}
 
-			//////////////////////////////////////
+			// ////////////////////////////////////
 			// Loop over all entries in rekening
-			//////////////////////////////////////
+			// ////////////////////////////////////
 
 			while ( rekeningResultSet.next( ) ) {
 				final int rekeningId = rekeningResultSet.getInt( 1 );
@@ -685,9 +681,9 @@ public class ShowWaardeDatum extends JInternalFrame {
 
 				final DecimalFormat saldoDecimalFormat = new DecimalFormat( rekeningResultSet.getString( 8 ) );
 
-				////////////////////////////////////
+				// //////////////////////////////////
 				// Determine the account saldo
-				////////////////////////////////////
+				// //////////////////////////////////
 
 				double saldo = 0;
 
@@ -716,9 +712,9 @@ public class ShowWaardeDatum extends JInternalFrame {
 				}
 
 
-				///////////////////////////////////////////////////////////////
+				// /////////////////////////////////////////////////////////////
 				// Determine the start saldo, and convert to EUR if necessary
-				///////////////////////////////////////////////////////////////
+				// /////////////////////////////////////////////////////////////
 
 				if ( startSaldo != 0 ) {
 					// Get a Date object from the start datum string
@@ -742,7 +738,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 				// Continue with next rekening if absolute value of rekening is 0
 				// Maar niet voor Credit cards, want daarvoor kan het saldo 0 zijn
 				// Obsolete: selecteer alleen actieve rekeningen
-				// if ( ( rekeningTypeId != 6 ) && ( Math.abs( saldo ) < 0.1 ) ) continue;
+				// if ((rekeningTypeId != 6) && (Math.abs(saldo) < 0.1)) continue
 
 				double waarde = saldo;
 				double koers = 0.0;
@@ -760,13 +756,13 @@ public class ShowWaardeDatum extends JInternalFrame {
 				if ( ( rekeningTypeId == 4 ) || ( rekeningTypeId == 5 ) ||
 						( rekeningTypeId == 7 ) || ( rekeningTypeId == 10 ) ) {
 
-					///////////////////////////////////////
+					// /////////////////////////////////////
 					// Stock account
-					///////////////////////////////////////
+					// /////////////////////////////////////
 
-					///////////////////////////////////////////////////////////////
+					// /////////////////////////////////////////////////////////////
 					// Correct the saldo for a stock split, if necessary
-					///////////////////////////////////////////////////////////////
+					// /////////////////////////////////////////////////////////////
 
 					// If a stock was split, all mutatie_in and mutatie_uit have been
 					// corrected for the split. However, the koers still has the original
@@ -809,9 +805,9 @@ public class ShowWaardeDatum extends JInternalFrame {
 					}
 
 
-					///////////////////////////////////////////////////////////////
+					// /////////////////////////////////////////////////////////////
 					// Get the stock koers from the koersen table
-					///////////////////////////////////////////////////////////////
+					// /////////////////////////////////////////////////////////////
 
 					// Before 1-1-1999 the Lucent koers is directly in NLG
 					// and the USD conversion field is empty.
@@ -847,9 +843,9 @@ public class ShowWaardeDatum extends JInternalFrame {
 					}
 
 
-					//////////////////////////////////////////////////////////////////
+					// ////////////////////////////////////////////////////////////////
 					// Handle NLG to EUR, USD to NLG to EUR, or USD to EUR conversion
-					//////////////////////////////////////////////////////////////////
+					// ////////////////////////////////////////////////////////////////
 
 					// Check the currency
 					switch ( currencyId ) {
@@ -986,7 +982,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 
 							// Som over de mutatie maal het aantal dagen dat de mutatie rendement heeft gegeven
 							somMutatieMaalDagenTotWaardeDatum += mutatieAandelen * mutatieAandelenDiffTimeInDays;
-							logger.fine( "Mutatie datum: " + mutatieAandelenDate.toString( ) + ", delta dagen: " + mutatieAandelenDiffTimeInDays +
+							logger.fine( "Mutatie datum: " + mutatieAandelenDate + ", delta dagen: " + mutatieAandelenDiffTimeInDays +
 									", mutatie: " + mutatieAandelen + ", som(mutatie(i) * dagenTotWaardeDatumDate(i)): " + somMutatieMaalDagenTotWaardeDatum );
 
 							// Enkel ter controle: het aantal dagen vanaf de eerste mutatie tot de waarde datum
@@ -997,7 +993,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 								// Som over de waarde op de vanaf datum en alle mutaties (in en uit) na de vanaf datum
 								waardeVanafMutatieAandelenSom += mutatieAandelen;
 								waardeVanafMutatieAandelenMaalDagenTotWaardeDatumSom += mutatieAandelen * mutatieAandelenDiffTimeInDays;
-								logger.fine("datum mutatie (in/uit): " + mutatieAandelenDate.toString() + ", som waarde en mutaties: " + waardeVanafMutatieAandelenSom);
+								logger.fine("datum mutatie (in/uit): " + mutatieAandelenDate + ", som waarde en mutaties: " + waardeVanafMutatieAandelenSom);
 							}
 						}
 
@@ -1058,7 +1054,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 							infoString +=
 									"\nsaldo  \t\t" + saldoDecimalFormat.format( saldoWaardeTable ) +
 											"  \t" + saldoDecimalFormat.format( saldo ) +
-											"  \t" + String.valueOf( saldo - saldoWaardeTable );
+											"  \t" + ( saldo - saldoWaardeTable );
 						}
 
 						final double waardeWaardeTable = waardeResultSet.getDouble( 3 );
@@ -1072,7 +1068,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 							infoString +=
 									"\nwaarde  \t" + euroDecimalFormat.format( waardeWaardeTable ) +
 											"  \t" + euroDecimalFormat.format( waarde ) +
-											"  \t" + String.valueOf( waarde - waardeWaardeTable );
+											"  \t" + ( waarde - waardeWaardeTable );
 						}
 
 						// Check the type of account
@@ -1084,7 +1080,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 								addToUpdateString( "koers = " + koers );
 								infoString +=
 										"\nkoers  \t\t" + koersWaardeTable + "  \t" + koersString +
-												"  \t" + String.valueOf( koers - koersWaardeTable );
+												"  \t" + ( koers - koersWaardeTable );
 							}
 
 							final double mutatieAandelenWaardeTable = waardeResultSet.getDouble( 4 );
@@ -1093,7 +1089,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 								infoString +=
 										"\nmutaties  \t\t" + mutatieAandelenWaardeTable +
 												"  \t" + euroDecimalFormat.format( mutatieAandelenSom ) +
-												"  \t" + String.valueOf( mutatieAandelenSom - mutatieAandelenWaardeTable );
+												"  \t" + ( mutatieAandelenSom - mutatieAandelenWaardeTable );
 							}
 
 							final double winstAandelenWaardeTable = waardeResultSet.getDouble( 5 );
@@ -1102,7 +1098,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 								infoString +=
 										"\nwinst aandelen  \t" + winstAandelenWaardeTable +
 												"  \t" + euroDecimalFormat.format( winstAandelen ) +
-												"  \t" + String.valueOf( winstAandelen - winstAandelenWaardeTable );
+												"  \t" + ( winstAandelen - winstAandelenWaardeTable );
 							}
 
 							final double rendementTotaalWaardeTable = waardeResultSet.getDouble( 7 );
@@ -1117,7 +1113,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 								infoString +=
 										"\nrendement totaal  \t" + percentDecimalFormat.format( rendementTotaalWaardeTable ) +
 												"  \t" + percentDecimalFormat.format( rendementTotaal ) +
-												"  \t" + String.valueOf( rendementTotaal - rendementTotaalWaardeTable );
+												"  \t" + ( rendementTotaal - rendementTotaalWaardeTable );
 							}
 
 							final double aantalJarenWaardeTable = waardeResultSet.getDouble( 8 );
@@ -1132,7 +1128,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 								infoString +=
 										"\naantal jaren  \t" + String.format( "%.2f", aantalJarenWaardeTable ) +
 												"  \t" + String.format( "%.2f", aantalJaren ) +
-												"  \t" + String.valueOf( aantalJaren - aantalJarenWaardeTable );
+												"  \t" + ( aantalJaren - aantalJarenWaardeTable );
 							}
 
 							final double rendementPerJaarWaardeTable = waardeResultSet.getDouble( 9 );
@@ -1147,7 +1143,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 								infoString +=
 										"\nrendement per jaar  \t" + percentDecimalFormat.format( rendementPerJaarWaardeTable ) +
 												"  \t" + percentDecimalFormat.format( rendementPerJaar ) +
-												"  \t" + String.valueOf( rendementPerJaar - rendementPerJaarWaardeTable );
+												"  \t" + ( rendementPerJaar - rendementPerJaarWaardeTable );
 							}
 
 							final double rendementVanafWaardeTable = waardeResultSet.getDouble( 10 );
@@ -1162,7 +1158,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 								infoString +=
 										"\nrendement vanaf  \t" + percentDecimalFormat.format( rendementVanafWaardeTable ) +
 												"  \t" + percentDecimalFormat.format( rendementVanaf ) +
-												"  \t" + String.valueOf( rendementVanaf - rendementVanafWaardeTable );
+												"  \t" + ( rendementVanaf - rendementVanafWaardeTable );
 							}
 						}
 
@@ -1302,7 +1298,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 							infoString +=
 									"\n" + rekeningTypeString[ rekeningTypeId ] + "  \t\t" + rekeningTypeTotaalTable +
 											"  \t" + rekeningTypeTotaalUpdate +
-											"  \t" + String.valueOf( rekeningTypeTotaalUpdate - rekeningTypeTotaalTable );
+											"  \t" + ( rekeningTypeTotaalUpdate - rekeningTypeTotaalTable );
 						}
 					}
 
@@ -1315,7 +1311,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 						addToUpdateString( "totaal = " + totaalUpdate );
 						infoString +=
 								"\ntotaal  \t\t" + totaalTable + "  \t" + totaalUpdate +
-										"  \t" + String.valueOf( totaalUpdate - totaalTable );
+										"  \t" + ( totaalUpdate - totaalTable );
 					}
 
 					// Check if update is necessary
@@ -1431,16 +1427,19 @@ public class ShowWaardeDatum extends JInternalFrame {
 			FileWriter fileWriter = new FileWriter(fileName);
 			PrintWriter printWriter = new PrintWriter(fileWriter);
 
+			// Print header
+			printWriter.printf("%s;%s\n", "Rekenng", "Waarde");
+
 			double rekeningTypeTotaal = 0.0;
 			double totaal = 0.0;
 			for (int rekeningTypeId = 1; rekeningTypeId <= 10; rekeningTypeId++) {
 				for (int rekening = 0; rekening < waardeDatumTableModel.getRowCount(); rekening++) {
-					double waarde = ((Double) (waardeDatumTableModel.getValueAt(rekening, 4))).doubleValue();
+					double waarde = ((Double) (waardeDatumTableModel.getValueAt(rekening, 4)));
 					if (waarde <= 0.0) continue;
 
 					if ((Integer)(waardeDatumTableModel.getValueAt(rekening, 1)) != rekeningTypeId) continue;
 
-					printWriter.printf("%s;%.2f\n", (String) (waardeDatumTableModel.getValueAt(rekening, 0)), waarde);
+					printWriter.printf("%s;%.2f\n", waardeDatumTableModel.getValueAt(rekening, 0), waarde);
 					rekeningTypeTotaal += waarde;
 					totaal += waarde;
 				}
