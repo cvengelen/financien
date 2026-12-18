@@ -12,8 +12,6 @@ import java.sql.SQLException;
 import java.sql.ResultSet;
 import java.sql.Statement;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.logging.*;
 import java.text.*;
@@ -110,7 +108,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 		container.add( new JLabel( "Datum:" ), constraints );
 
 		// Set up a JComboBox with the results of the query on datum in table waarde
-		waardeDatumComboBox = new WaardeDatumComboBox( connection, null );
+		waardeDatumComboBox = new WaardeDatumComboBox( connection );
 
 		constraints.anchor = GridBagConstraints.WEST;
 		constraints.gridx = GridBagConstraints.RELATIVE;
@@ -123,7 +121,22 @@ public class ShowWaardeDatum extends JInternalFrame {
 		constraints.gridy = 1;
 		container.add( new JLabel( "Rendement vanaf datum:" ), constraints );
 
-		WaardeVanafDatumComboBox waardeDatumRendementVanafComboBox = new WaardeVanafDatumComboBox( connection, null );
+		// Get the selected waarde datum
+		selectedWaardeDatumString = waardeDatumComboBox.getSelectedWaardeDatumString( );
+		try {
+			Statement getRendementVanafDatumStatement = connection.createStatement( );
+			ResultSet getRendementVanafDatumResultSet =
+					getRendementVanafDatumStatement.executeQuery( "SELECT rendement_vanaf_datum " +
+							"FROM totaal WHERE datum = '" + selectedWaardeDatumString + "'" );
+			if ( getRendementVanafDatumResultSet.next( ) ) {
+				selectedRendementVanafDatumString = getRendementVanafDatumResultSet.getString( 1 );
+			}
+		} catch ( SQLException sqlException ) {
+			logger.severe( "SQLException in totaalStatement: " + sqlException.getMessage( ) );
+		}
+		WaardeVanafDatumComboBox waardeDatumRendementVanafComboBox = new WaardeVanafDatumComboBox( connection,
+				selectedWaardeDatumString, selectedRendementVanafDatumString );
+
 		constraints.anchor = GridBagConstraints.WEST;
 		constraints.gridx = GridBagConstraints.RELATIVE;
 		constraints.insets = new Insets( 5, 5, 5, 20 );
@@ -145,7 +158,20 @@ public class ShowWaardeDatum extends JInternalFrame {
 			setupWaardeDatumTable( selectedWaardeDatumString, container );
 
 			// Set up the vanaf datum combo box starting with dates less than the selected waarde datum date
-			waardeDatumRendementVanafComboBox.setupWaardeVanafDatumComboBox( selectedWaardeDatumString );
+			selectedRendementVanafDatumString = null;
+			try {
+				Statement getRendementVanafDatumStatement = connection.createStatement( );
+				ResultSet getRendementVanafDatumResultSet =
+						getRendementVanafDatumStatement.executeQuery( "SELECT rendement_vanaf_datum " +
+								"FROM totaal WHERE datum = '" + selectedWaardeDatumString + "'" );
+				if ( getRendementVanafDatumResultSet.next( ) ) {
+					selectedRendementVanafDatumString = getRendementVanafDatumResultSet.getString( 1 );
+				}
+			} catch ( SQLException sqlException ) {
+				logger.severe( "SQLException in totaalStatement: " + sqlException.getMessage( ) );
+			}
+			waardeDatumRendementVanafComboBox.setupWaardeVanafDatumComboBox( selectedWaardeDatumString,
+					selectedRendementVanafDatumString );
 		} );
 
 		waardeDatumRendementVanafComboBox.addActionListener( ( ActionEvent _) -> {
@@ -181,7 +207,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 		for ( rekeningTypeId = 1; rekeningTypeId <= maximumRekeningTypeId; rekeningTypeId++ ) {
 			selectQueryTotaalString += rekeningTypeTotaalFieldString[ rekeningTypeId ] + ", ";
 		}
-		logger.info( "selectQueryTotaalString: " + selectQueryTotaalString );
+		logger.finer( "selectQueryTotaalString: " + selectQueryTotaalString );
 
 		final Insets insetsLabel = new Insets( 2, 50, 2, 5 );
 		final Insets insetsText = new Insets( 2, 5, 2, 700 );
@@ -328,6 +354,9 @@ public class ShowWaardeDatum extends JInternalFrame {
 		constraints.insets = new Insets( 5, 20, 5, 20 );
 		container.add( new JScrollPane( waardeDatumTable ), constraints );
 
+		// Set up the totaal fields and waarde table for the specified date
+		setupWaardeDatumTable( selectedWaardeDatumString, container );
+
 
 		// Class to handle button actions
 		class ButtonActionListener implements ActionListener {
@@ -350,7 +379,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 								null,
 								null,
 								insertDatumString );
-						logger.info( "insertDatumString: " + insertDatumString );
+						logger.fine( "insertDatumString: " + insertDatumString );
 						try {
 							// The dateFormat is set to be not lenient, so parsing the date
 							// also checks for invalid day or month.
@@ -603,14 +632,17 @@ public class ShowWaardeDatum extends JInternalFrame {
 			return false;
 		}
 
+		// Get the waarde datum time in milliseconds
+		final GregorianCalendar gregorianCalendar = new GregorianCalendar( );
+		gregorianCalendar.setTime( waardeDatumDate );
+		final long waardeDatumTimeInMillis = gregorianCalendar.getTimeInMillis();
+
 		// Find nearest date in koersen table
-		GregorianCalendar calendar = new GregorianCalendar( );
-		calendar.setTime( waardeDatumDate );
-		calendar.add( Calendar.MONTH, -1 );
-		Date minimumKoersenDatumDate = calendar.getTime( );
+		gregorianCalendar.add( Calendar.MONTH, -1 );
+		Date minimumKoersenDatumDate = gregorianCalendar.getTime( );
 		String minimumKoersenDatumString = dateFormat.format( minimumKoersenDatumDate );
 
-		String koersenDatumString = null;
+		String koersenDatumString;
 		try {
 			Statement koersenDatumStatement = connection.createStatement( );
 			ResultSet koersenDatumResultSet =
@@ -631,13 +663,14 @@ public class ShowWaardeDatum extends JInternalFrame {
 			}
 
 			koersenDatumString = koersenDatumResultSet.getString( 1 );
-			logger.info( "Datum koersen: " + koersenDatumString );
+			logger.fine( "Datum koersen: " + koersenDatumString );
 		} catch ( SQLException sqlException ) {
 			JOptionPane.showMessageDialog( parentFrame,
 					sqlException.getMessage( ),
 					"Show waarde datum SQL exception in koersen datum",
 					JOptionPane.ERROR_MESSAGE);
 			logger.severe( "SQLException in koersenDatumStatement: " + sqlException.getMessage( ) );
+			return false;
 		}
 
 		Date koersenDatumDate;
@@ -648,19 +681,38 @@ public class ShowWaardeDatum extends JInternalFrame {
 			return false;
 		}
 
-		// TODO: selectie van rekeninghouder
-		// TODO: waarde opslaan per rekeninghouder
+		// Get the Date for the waarde vanaf datum
+		Date waardeVanafDate;
 		try {
-			Statement rekeningStatement = connection.createStatement( );
-			ResultSet rekeningResultSet =
-					rekeningStatement.executeQuery( "SELECT rekening_id, rekening, type_id, " +
-							"fonds, start_saldo, start_datum, currency_id, " +
-							"rekening_type.rekening_pattern " +
-							"FROM rekening " +
-							"LEFT JOIN rekening_type ON rekening.type_id = rekening_type.rekening_type_id " +
-							"WHERE rekening_houder_id = 1 AND aktief = 1" );
+			waardeVanafDate = dateFormat.parse( selectedRendementVanafDatumString );
+		} catch ( ParseException parseException ) {
+			logger.severe( "Waarde vanaf datum parse exception: " + parseException.getMessage( ) );
+			return false;
+		}
 
-			// Setup Totaal for each rekening type
+		// Get the waarde vanaf datum time in milliseconds
+		gregorianCalendar.setTime( waardeVanafDate );
+		final long waardeVanafTimeInMillis = gregorianCalendar.getTimeInMillis();
+
+		logger.info( "Update waarde voor datum: " + waardeDatumString + ", datum koersen: " + koersenDatumString +
+				", datum waarde vanaf: " + selectedRendementVanafDatumString );
+
+		try {
+			// Selecteer alleen de actieve rekeningen op de waarde datum:
+			// - de startdatum van de rekening moet voor of op de waarde datum liggen
+			// - de einddatum van de rekening moet na of op de waarde datum liggen
+			Statement rekeningStatement = connection.createStatement( );
+			ResultSet rekeningResultSet = rekeningStatement.executeQuery( "SELECT rekening_id, rekening, type_id, " +
+					"fonds, start_saldo, start_datum, currency_id, " +
+					"rekening_type.rekening_pattern " +
+					"FROM rekening " +
+					"LEFT JOIN rekening_type ON rekening.type_id = rekening_type.rekening_type_id " +
+					"WHERE rekening_houder_id = 1 " +
+					"AND ( start_datum is null or start_datum <= '" + waardeDatumString + "' ) " +
+					"AND ( eind_datum  is null or eind_datum  >= '" + waardeDatumString + "' ) " +
+					"ORDER BY rekening" );
+
+			// Set up Totaal for each rekening type
 			double[] rekeningTypeTotaal = new double[ maximumRekeningTypeId + 1 ];
 			for ( int rekeningTypeId = 0; rekeningTypeId <= maximumRekeningTypeId; rekeningTypeId++ ) {
 				rekeningTypeTotaal[ rekeningTypeId ] = 0;
@@ -728,7 +780,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 					if ( ( startDatumDate.before( euroDatumDate ) ) &&
 							( ( rekeningTypeId == 1 ) || ( rekeningTypeId == 2 ) ||
 									( rekeningTypeId == 3 ) || ( rekeningTypeId == 6 ) ) ) {
-						logger.info( "converting start saldo from NLG to EUR" );
+						logger.fine( "converting start saldo from NLG to EUR" );
 						saldo += startSaldo / euroConv;
 					} else {
 						saldo += startSaldo;
@@ -783,7 +835,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 						while ( splitsResultSet.next( ) ) {
 							splits = true;
 							splitsFactor *= splitsResultSet.getDouble( 1 );
-							logger.info( "Splits factor increased to " + splitsFactor +
+							logger.fine( "Splits factor increased to " + splitsFactor +
 									" for rekening " + rekeningString +
 									" at splits date " + splitsResultSet.getString( 2 ) );
 						}
@@ -792,7 +844,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 						if ( splits ) {
 							// Correct saldo for split in stock account
 							saldo /= splitsFactor;
-							logger.info( "Saldo converted to " + saldo +
+							logger.fine( "Saldo converted to " + saldo +
 									" for rekening " + rekeningString +
 									" at waarde date " + waardeDatumString );
 						}
@@ -916,9 +968,6 @@ public class ShowWaardeDatum extends JInternalFrame {
 						// En dus kan het rendement per dag bepaald worden met:
 						//   rendementPerDag = (waarde - som(mutatie(i)) / som(mutatie(i) * dagenTotWaardeDatumDate(i))
 
-						final GregorianCalendar gregorianCalendar = new GregorianCalendar( );
-						gregorianCalendar.setTime( waardeDatumDate );
-						final long waardeDatumTimeInMillis = gregorianCalendar.getTimeInMillis();
 						double somMutatieMaalDagenTotWaardeDatum = 0;
 						long dagTotaal = 0;
 
@@ -934,16 +983,6 @@ public class ShowWaardeDatum extends JInternalFrame {
 						if ( waardeVanafDatumResultSet.next( ) ) waardeOpVanafDatum = waardeVanafDatumResultSet.getDouble( 1 );
 
 						// Get the difference in days from the "rendement vanaf" date, to the "waarde" date
-						// First convert the selectedRendementVanafDatumString to a local date
-						DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-						LocalDate selectedRendementVanafLocalDate = LocalDate.parse( selectedRendementVanafDatumString, dateFormatter );
-						// Get the "rendement vanaf" date, using the year, month and day from the LocalDate
-						gregorianCalendar.set( selectedRendementVanafLocalDate.getYear( ),
-								selectedRendementVanafLocalDate.getMonthValue( ) - 1,
-								selectedRendementVanafLocalDate.getDayOfMonth( ) );
-						Date waardeVanafDate = gregorianCalendar.getTime();
-						// Get the difference in days to the "waarde" date, from the time in milliseconds
-						long waardeVanafTimeInMillis = gregorianCalendar.getTimeInMillis( );
 						long waardeVanafDiffTimeInDays = ( waardeDatumTimeInMillis - waardeVanafTimeInMillis ) / milliSecondsPerDay;
 
 						// Som over de waarde op de vanaf datum en de mutaties (in/uit) tussen de vanaf datum en de waarde datum
@@ -1072,7 +1111,8 @@ public class ShowWaardeDatum extends JInternalFrame {
 						}
 
 						// Check the type of account
-						if ( ( rekeningTypeId == 4 ) || ( rekeningTypeId == 5 ) || ( rekeningTypeId == 7 ) ) {
+						if ( ( rekeningTypeId == 4 ) || ( rekeningTypeId == 5 ) ||
+							 ( rekeningTypeId == 7 ) || ( rekeningTypeId == 10 ) ) {
 							// Stock account
 
 							final double koersWaardeTable = waardeResultSet.getDouble( 2 );
@@ -1164,9 +1204,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 
 						// Check if update is necessary
 						if ( updateString == null ) {
-							logger.info( "Geen update in tabel waarde nodig voor rekening " + rekeningString +
-									" en datum " + waardeDatumString );
-
+							logger.info( "Geen update nodig in tabel waarde voor rekening " + rekeningString );
 							// Go to the next rekening, if any
 							continue;
 						}
@@ -1273,7 +1311,8 @@ public class ShowWaardeDatum extends JInternalFrame {
 			try {
 				Statement totaalStatement = connection.createStatement( );
 				ResultSet totaalResultSet =
-						totaalStatement.executeQuery( "SELECT " + selectQueryTotaalString + " totaal, datum_koersen " +
+						totaalStatement.executeQuery( "SELECT " + selectQueryTotaalString +
+								" totaal, rendement_vanaf_datum " +
 								"FROM totaal WHERE datum = '" + waardeDatumString + "'" );
 
 				if ( totaalResultSet.next( ) ) {
@@ -1290,7 +1329,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 						// Compare the calculated totaal for this rekening type with the value from table totaal
 						final double rekeningTypeTotaalTable = totaalResultSet.getDouble( rekeningTypeId );
 						final double rekeningTypeTotaalUpdate = Math.round( 100.0 * rekeningTypeTotaal[ rekeningTypeId ] ) / 100.0;
-						// logger.info( rekeningTypeString[ rekeningTypeId ] + ": table=" + rekeningTypeTotaalTable + ", Update=" + rekeningTypeTotaalUpdate );
+						logger.fine( rekeningTypeString[ rekeningTypeId ] + ": table=" + rekeningTypeTotaalTable + ", Update=" + rekeningTypeTotaalUpdate );
 						if ( Math.abs( rekeningTypeTotaalUpdate - rekeningTypeTotaalTable ) > 0.01 ) {
 							// Difference found: update record in table
 							addToUpdateString( rekeningTypeTotaalFieldString[ rekeningTypeId ] +
@@ -1312,6 +1351,16 @@ public class ShowWaardeDatum extends JInternalFrame {
 						infoString +=
 								"\ntotaal  \t\t" + totaalTable + "  \t" + totaalUpdate +
 										"  \t" + ( totaalUpdate - totaalTable );
+					}
+
+					// Get the rendement vanaf datum
+					final String rendementVanafDatumTable = totaalResultSet.getString( rekeningTypeId + 1 );
+					if ( ( rendementVanafDatumTable == null ) ||
+							!rendementVanafDatumTable.equals( selectedRendementVanafDatumString ) ) {
+						// Difference in rendement vanaf datum: update record in table
+						addToUpdateString( "rendement_vanaf_datum = '" + selectedRendementVanafDatumString + "'" );
+						infoString +=
+								"\nrendement_vanaf_datum  \t\t" + rendementVanafDatumTable + "  \t" + selectedRendementVanafDatumString;
 					}
 
 					// Check if update is necessary
