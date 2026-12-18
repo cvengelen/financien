@@ -13,35 +13,31 @@ import java.util.logging.Logger;
 public class WaardeDatumComboBox extends JComboBox< String > {
 	private final Logger logger = Logger.getLogger( "financien.gui.WaardeDatumComboBox" );
 
-	private Connection connection;
+	private final Connection connection;
 
-	public WaardeDatumComboBox( final Connection connection,
-								final String     selectedWaardeDatumString ) {
+	public WaardeDatumComboBox( final Connection connection ) {
 		this.connection = connection;
 
-		setupWaardeDatumComboBox( selectedWaardeDatumString, false );
+		setupWaardeDatumComboBox( null, null, false );
 	}
 
 	public WaardeDatumComboBox( final Connection connection,
 								final String     selectedWaardeDatumString,
-								final boolean    vanaf ) {
+								final String     selectedRendementVanafDatumString ) {
 		this.connection = connection;
 
-		if ( vanaf || selectedWaardeDatumString == null || selectedWaardeDatumString.length( ) == 0 ) return;
-
-		setupWaardeDatumComboBox( selectedWaardeDatumString, false );
+		setupWaardeDatumComboBox( selectedWaardeDatumString, selectedRendementVanafDatumString, true );
 	}
 
 	public void setupWaardeDatumComboBox( final String selectedWaardeDatumString ) {
-		setupWaardeDatumComboBox( selectedWaardeDatumString, false );
+		setupWaardeDatumComboBox( selectedWaardeDatumString, null, false );
 	}
 
-	public void setupWaardeDatumComboBox( final String selectedWaardeDatumString, boolean vanaf ) {
+	public void setupWaardeDatumComboBox( final String selectedWaardeDatumString,
+										  final String selectedRendementVanafDatumString,
+										  boolean      vanaf ) {
 		// Remove all existing combo box items
 		removeAllItems( );
-
-		// Add first empty item to force selection of non-empty item
-		if ( !vanaf )  addItem( "" );
 
 		try {
 			// Fill the combo box and hash table
@@ -61,18 +57,20 @@ public class WaardeDatumComboBox extends JComboBox< String > {
 				// Add the waardeDatumString to the combo box
 				addItem( waardeDatumString );
 
-				// Check if this is the selected datum
-				if ( vanaf ) {
-					// Select the very first item in the vanaf datum combobox
-					if ( isFirst ) setSelectedItem( waardeDatumString );
-				} else {
-					if ( ( selectedWaardeDatumString != null ) &&
-							( waardeDatumString.equals( selectedWaardeDatumString ) ) ) {
-						// Select this datum
-						setSelectedItem(waardeDatumString);
+				// Check if the ComboBox is set up for the rendement vanaf date, or if the selected date is not set
+				if ( ( vanaf  && ( selectedRendementVanafDatumString == null || selectedRendementVanafDatumString.isEmpty( ) ) ) ||
+				     ( !vanaf && ( selectedWaardeDatumString         == null || selectedWaardeDatumString.isEmpty( ) ) ) ) {
+					// Check if this is the first date
+					if ( isFirst ) {
+						// Select the first item
+						setSelectedItem( waardeDatumString );
 					}
+				} else if ( ( vanaf  && waardeDatumString.equals( selectedRendementVanafDatumString ) ) ||
+						    ( !vanaf && waardeDatumString.equals( selectedWaardeDatumString ) ) ) {
+					// Select this waarde datum
+					setSelectedItem( waardeDatumString );
 				}
-				isFirst = false;
+				if ( isFirst ) isFirst = false;
 			}
 		} catch ( SQLException sqlException ) {
 			logger.severe( "SQLException: " + sqlException.getMessage( ) );
