@@ -75,8 +75,6 @@ public class ShowWaardeDatum extends JInternalFrame {
 	private static final String updateActionCommandString = "update";
 	private static final String exportActionCommandString = "export";
 
-	private static final long milliSecondsPerDay = 24 * 60 * 60 * 1000;
-
 	public ShowWaardeDatum( final Connection connection, final JFrame parentFrame, int x, int y ) {
 		super("Show waarde op datum", true, true, true, true);
 
@@ -681,21 +679,26 @@ public class ShowWaardeDatum extends JInternalFrame {
 			return false;
 		}
 
-		// Get the Date for the waarde vanaf datum
-		Date waardeVanafDate;
+		// Get the Date for the rendement vanaf datum
+		Date rendementVanafDate;
 		try {
-			waardeVanafDate = dateFormat.parse( selectedRendementVanafDatumString );
+			rendementVanafDate = dateFormat.parse( selectedRendementVanafDatumString );
 		} catch ( ParseException parseException ) {
 			logger.severe( "Waarde vanaf datum parse exception: " + parseException.getMessage( ) );
 			return false;
 		}
 
-		// Get the waarde vanaf datum time in milliseconds
-		gregorianCalendar.setTime( waardeVanafDate );
+		// Get the rendement vanaf datum time in milliseconds
+		gregorianCalendar.setTime( rendementVanafDate );
 		final long waardeVanafTimeInMillis = gregorianCalendar.getTimeInMillis();
 
 		logger.info( "Update waarde voor datum: " + waardeDatumString + ", datum koersen: " + koersenDatumString +
-				", datum waarde vanaf: " + selectedRendementVanafDatumString );
+				", datum rendement vanaf: " + selectedRendementVanafDatumString );
+
+		// Set up Rendement class
+		Rendement rendement = new Rendement( connection,
+				waardeDatumString, waardeDatumTimeInMillis,
+				selectedRendementVanafDatumString, waardeVanafTimeInMillis, rendementVanafDate );
 
 		try {
 			// Selecteer alleen de actieve rekeningen op de waarde datum:
@@ -796,13 +799,6 @@ public class ShowWaardeDatum extends JInternalFrame {
 				double koers = 0.0;
 				double splitsFactor = 1.0;
 				String koersString = "";
-				double mutatieAandelenSom = 0;
-				double winstAandelen = 0;
-				double rendementPerDag = 0;
-				double rendementPerJaar = 0;
-				double rendementTotaal = 0;
-				double rendementVanaf = 0;
-				double aantalJaren = 0;
 
 				// Check the type of account
 				if ( ( rekeningTypeId == 4 ) || ( rekeningTypeId == 5 ) ||
@@ -942,120 +938,11 @@ public class ShowWaardeDatum extends JInternalFrame {
 					}
 
 					// Rendement berekening
-					try {
-						Statement mutatieAandelenStatement = connection.createStatement( );
-						ResultSet mutatieAandelenResultSet =
-								mutatieAandelenStatement.executeQuery( "SELECT mutatie_aandelen, datum" +
-										" FROM rekening_mutatie " +
-										" LEFT JOIN rubriek ON rekening_mutatie.rubriek_id = rubriek.rubriek_id " +
-										" WHERE rekening_id = " + rekeningId +
-										" AND rubriek.groep_id = 1000 " +
-										" AND datum >= '" + startDatumString + "'" +
-										" AND datum <= '" + waardeDatumString + "'" +
-										" AND NOT mutatie_aandelen IS NULL" +
-										" ORDER BY datum" );
-
-						logger.fine( "rendement aandelen voor " + rekeningString );
-
-						// 20160101: nieuwe berekening
-						// De waarde is de som over de mutaties,
-						//    plus voor elke mutatie het bedrag van de mutatie maal het rendement per dag,
-                        //    maal het aantal dagen tot de waarde datum.
-						// In formule:
-						//   waarde = som(mutatie(i)) + som(rendementPerDag * mutatie(i) * dagenTotWaardeDatumDate(i))
-						// Het rendement per dag kan uit de som gehaald worden:
-						//   waarde = som(mutatie(i)) + rendementPerDag * som(mutatie(i) * dagenTotWaardeDatumDate(i))
-						// En dus kan het rendement per dag bepaald worden met:
-						//   rendementPerDag = (waarde - som(mutatie(i)) / som(mutatie(i) * dagenTotWaardeDatumDate(i))
-
-						double somMutatieMaalDagenTotWaardeDatum = 0;
-						long dagTotaal = 0;
-
-						// 20160101: test rendement vanaf compare datum 2015-01-01
-						// 20261204: Rendement vanaf gekozen datum
-						final Statement waardeVanafDatumStatement = connection.createStatement( );
-						final String waardeVanafDatumQueryString = "SELECT waarde FROM waarde " +
-								" WHERE rekening_id = " + rekeningId + " AND datum = '" +
-								selectedRendementVanafDatumString + "'";
-						final ResultSet waardeVanafDatumResultSet = waardeVanafDatumStatement.executeQuery( waardeVanafDatumQueryString );
-
-						double waardeOpVanafDatum = 0;
-						if ( waardeVanafDatumResultSet.next( ) ) waardeOpVanafDatum = waardeVanafDatumResultSet.getDouble( 1 );
-
-						// Get the difference in days from the "rendement vanaf" date, to the "waarde" date
-						long waardeVanafDiffTimeInDays = ( waardeDatumTimeInMillis - waardeVanafTimeInMillis ) / milliSecondsPerDay;
-
-						// Som over de waarde op de vanaf datum en de mutaties (in/uit) tussen de vanaf datum en de waarde datum
-						double waardeVanafMutatieAandelenSom = waardeOpVanafDatum;
-
-						// Som over de waarde op de vanaf datum of de mutatie,
-						//   maal het aantal dagen dat de waarde op de vanaf datum of de mutatie rendement heeft gegeven
-						double waardeVanafMutatieAandelenMaalDagenTotWaardeDatumSom = waardeOpVanafDatum * waardeVanafDiffTimeInDays;
-						logger.fine( "Vanaf datum: " + waardeVanafDate +
-								", delta dagen: " + waardeVanafDiffTimeInDays + ", vanaf waarde: " + waardeOpVanafDatum );
-
-						// Loop over alle mutaties in het fonds op of na de startdatum
-						boolean first = true;
-						while ( mutatieAandelenResultSet.next( ) ) {
-							final double mutatieAandelen = mutatieAandelenResultSet.getDouble( 1 );
-							final Date mutatieAandelenDate = mutatieAandelenResultSet.getDate( 2 );
-
-							// Som over de mutaties
-							mutatieAandelenSom += mutatieAandelen;
-
-							// 20160101: nieuwe berekening
-							// Bepaal aantal dagen van mutatie datum tot de waarde datum
-							gregorianCalendar.setTime( mutatieAandelenDate );
-							long mutatieAandelenTimeInMillis = gregorianCalendar.getTimeInMillis( );
-							long mutatieAandelenDiffTimeInDays = ( waardeDatumTimeInMillis - mutatieAandelenTimeInMillis ) / milliSecondsPerDay;
-
-							// Controleer of de waarde op de vanaf datum 0 was: dus voor de startdatum van het fonds,
-							// en of dit de eerste mutatie is
-							if ( first && ( waardeOpVanafDatum == 0 ) ) {
-								// Zet de vanaf datum ook op de datum van de eerste mutatie
-								waardeVanafDiffTimeInDays = mutatieAandelenDiffTimeInDays;
-								logger.fine( "waarde op vanaf datum: " + waardeOpVanafDatum +
-										", vanaf datum gezet op datum eerste mutatie: " + waardeVanafDiffTimeInDays );
-							}
-							first = false;
-
-							// Som over de mutatie maal het aantal dagen dat de mutatie rendement heeft gegeven
-							somMutatieMaalDagenTotWaardeDatum += mutatieAandelen * mutatieAandelenDiffTimeInDays;
-							logger.fine( "Mutatie datum: " + mutatieAandelenDate + ", delta dagen: " + mutatieAandelenDiffTimeInDays +
-									", mutatie: " + mutatieAandelen + ", som(mutatie(i) * dagenTotWaardeDatumDate(i)): " + somMutatieMaalDagenTotWaardeDatum );
-
-							// Enkel ter controle: het aantal dagen vanaf de eerste mutatie tot de waarde datum
-							if ( dagTotaal == 0 ) dagTotaal = mutatieAandelenDiffTimeInDays;
-
-							// Controleer of de mutatie na de vanaf datum ligt
-							if ( mutatieAandelenDate.after( waardeVanafDate ) ) {
-								// Som over de waarde op de vanaf datum en alle mutaties (in en uit) na de vanaf datum
-								waardeVanafMutatieAandelenSom += mutatieAandelen;
-								waardeVanafMutatieAandelenMaalDagenTotWaardeDatumSom += mutatieAandelen * mutatieAandelenDiffTimeInDays;
-								logger.fine("datum mutatie (in/uit): " + mutatieAandelenDate + ", som waarde en mutaties: " + waardeVanafMutatieAandelenSom);
-							}
-						}
-
-						// 20160101: Nieuwe berekening
-						winstAandelen = waarde - mutatieAandelenSom;
-						rendementPerDag = winstAandelen / somMutatieMaalDagenTotWaardeDatum;
-						rendementPerJaar = rendementPerDag * 365D;
-						rendementTotaal = rendementPerDag * dagTotaal;
-						aantalJaren = 1D * dagTotaal / 365D;
-						logger.fine( String.format( "Waarde nu: %s, aantal jaren: %.2f, rendementPerJaar: %.4f, rendementTotaal: %.4f", waarde, aantalJaren, rendementPerJaar, rendementTotaal ) );
-
-						// 20160101: rendement tussen de vanaf datum en de datum van de waarde
-						double rendementVanafPerDag = ( waarde - waardeVanafMutatieAandelenSom ) / waardeVanafMutatieAandelenMaalDagenTotWaardeDatumSom;
-						rendementVanaf = rendementVanafPerDag * waardeVanafDiffTimeInDays;
-						double rendementVanafDatumTotWaardeDatum = rendementVanafPerDag * waardeVanafDiffTimeInDays;
-						double aantalJarenVanafDatumTotWaardeDatum = 1D * waardeVanafDiffTimeInDays / 365D;
-						logger.fine( String.format( "Waarde nu: %s, aantal vanaf jaren: %.2f, rendementVanaf: %.4f, rendementVanafDatumTotWaardeDatum: %.4f", waarde, aantalJarenVanafDatumTotWaardeDatum, rendementVanaf, rendementVanafDatumTotWaardeDatum ) );
-					} catch ( SQLException sqlException ) {
+					if ( !rendement.calculateRendement( rekeningId, rekeningString, waarde, startDatumString ) ) {
 						JOptionPane.showMessageDialog( parentFrame,
-								sqlException.getMessage( ),
-								"Show waarde datum SQL exception in mutatieAandelenStatement",
+								"Fout bij berekenen van rendement voor rekening " + rekeningString,
+								"ShowWaardeDatum",
 								JOptionPane.ERROR_MESSAGE);
-						logger.severe( "SQLException in mutatieAandelenStatement: " + sqlException.getMessage( ) );
 					}
 				}
 
@@ -1124,6 +1011,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 							}
 
 							final double mutatieAandelenWaardeTable = waardeResultSet.getDouble( 4 );
+							double mutatieAandelenSom = rendement.getMutatieAandelenSom( );
 							if ( Math.abs( mutatieAandelenSom - mutatieAandelenWaardeTable ) > 0.02 ) {
 								addToUpdateString( "mutaties_aandelen = " + mutatieAandelenSom );
 								infoString +=
@@ -1133,6 +1021,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 							}
 
 							final double winstAandelenWaardeTable = waardeResultSet.getDouble( 5 );
+							double winstAandelen = rendement.getWinstAandelen( );
 							if ( Math.abs( winstAandelen - winstAandelenWaardeTable ) > 0.02 ) {
 								addToUpdateString( "winst_aandelen = " + winstAandelen );
 								infoString +=
@@ -1142,6 +1031,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 							}
 
 							final double rendementTotaalWaardeTable = waardeResultSet.getDouble( 7 );
+							double rendementTotaal = rendement.getRendementTotaal( );
 							if ( Math.abs( rendementTotaal - rendementTotaalWaardeTable ) > 0.0001 ) {
 								// Truncate on 4 decimals, to avoid data truncation error in SQL update
 								// Zie: http://docs.oracle.com/javase/6/docs/api/java/math/BigDecimal.html
@@ -1157,6 +1047,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 							}
 
 							final double aantalJarenWaardeTable = waardeResultSet.getDouble( 8 );
+							double aantalJaren = rendement.getAantalJaren( );
 							if ( Math.abs( aantalJaren - aantalJarenWaardeTable ) > 0.01 ) {
 								// Truncate on 2 decimals, to avoid data truncation error in SQL update
 								// Zie: http://docs.oracle.com/javase/6/docs/api/java/math/BigDecimal.html
@@ -1172,6 +1063,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 							}
 
 							final double rendementPerJaarWaardeTable = waardeResultSet.getDouble( 9 );
+							double rendementPerJaar = rendement.getRendementPerJaar( );
 							if ( Math.abs( rendementPerJaar - rendementPerJaarWaardeTable ) > 0.0001 ) {
 								// Truncate on 4 decimals, to avoid data truncation error in SQL update
 								// Zie: http://docs.oracle.com/javase/6/docs/api/java/math/BigDecimal.html
@@ -1187,6 +1079,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 							}
 
 							final double rendementVanafWaardeTable = waardeResultSet.getDouble( 10 );
+							double rendementVanaf = rendement.getRendementVanaf( );
 							if ( Math.abs( rendementVanaf - rendementVanafWaardeTable ) > 0.0001 ) {
 								// Truncate on 4 decimals, to avoid data truncation error in SQL update
 								// Zie: http://docs.oracle.com/javase/6/docs/api/java/math/BigDecimal.html
@@ -1209,11 +1102,8 @@ public class ShowWaardeDatum extends JInternalFrame {
 							continue;
 						}
 
-						updateString = "UPDATE waarde SET " + updateString;
-						updateString +=
-								" WHERE datum = '" + waardeDatumString +
-										"' AND rekening_id = " + rekeningId;
-
+						updateString = "UPDATE waarde SET " + updateString  +
+								" WHERE datum = '" + waardeDatumString + "' AND rekening_id = " + rekeningId;
 						logger.info( infoString + "\n" + "updateString: " + updateString + "\n" );
 
 						JOptionPane.showMessageDialog( parentFrame, infoString,
@@ -1244,30 +1134,40 @@ public class ShowWaardeDatum extends JInternalFrame {
 						// Datum not found, and action command is not update
 						// Insert new record in table waarde
 
-						String insertString =
-								"INSERT INTO waarde SET datum = '" + waardeDatumString +
-										"', rekening_id = " + rekeningId +
-										", saldo = " + saldo +
-										", waarde = " + waarde;
+						String insertString = "INSERT INTO waarde SET datum = '" + waardeDatumString +
+								"', rekening_id = " + rekeningId +
+								", saldo = " + saldo +
+								", waarde = " + waarde;
 
-						String infoString =
-								"\nInsert record in tabel waarde voor datum " + waardeDatumString +
-										" en rekening " + rekeningString +
-										"\nsaldo:  \t" + saldoDecimalFormat.format( saldo ) +
-										"\nwaarde:  \t" + euroDecimalFormat.format( waarde );
+						String infoString = "\nInsert record in tabel waarde voor datum " + waardeDatumString +
+								" en rekening " + rekeningString +
+								"\nsaldo:  \t" + saldoDecimalFormat.format( saldo ) +
+								"\nwaarde:  \t" + euroDecimalFormat.format( waarde );
 
 						// Check the type of account
-						if ( ( rekeningTypeId == 4 ) || ( rekeningTypeId == 5 ) || ( rekeningTypeId == 7 ) ) {
+						if ( ( rekeningTypeId == 4 ) || ( rekeningTypeId == 5 ) ||
+								( rekeningTypeId == 7 ) || ( rekeningTypeId == 10 ) ) {
 							// Stock account
-							insertString +=
-									", koers = " + koers +
-											", splits_factor = " + splitsFactor +
-											", mutaties_aandelen = " + mutatieAandelenSom +
-											", winst_aandelen = " + winstAandelen;
-							infoString +=
-									"\nkoers:  \t" + koersString +
-											"\nmutaties aandelen som:  \t" + euroDecimalFormat.format( mutatieAandelenSom ) +
-											"\nwinst aandelen:  \t" + euroDecimalFormat.format( winstAandelen );
+							double mutatieAandelenSom = rendement.getMutatieAandelenSom( );
+							double winstAandelen = rendement.getWinstAandelen( );
+							double rendementTotaal = rendement.getRendementTotaal( );
+							double aantalJaren = rendement.getAantalJaren( );
+							double rendementPerJaar = rendement.getRendementPerJaar( );
+							double rendementVanaf = rendement.getRendementVanaf( );
+							insertString += ", koers = " + koers +
+									", mutaties_aandelen = " + mutatieAandelenSom +
+									", winst_aandelen = " + winstAandelen +
+									", rendement_totaal = " + rendementTotaal +
+									", aantal_jaren = " + aantalJaren +
+									", rendement_per_jaar = " + rendementPerJaar +
+									", rendement_vanaf = " + rendementVanaf;
+							infoString += "\nkoers:  \t" + koersString +
+									"\nmutaties aandelen som:  \t" + euroDecimalFormat.format( mutatieAandelenSom ) +
+									"\nwinst aandelen:  \t" + euroDecimalFormat.format( winstAandelen ) +
+									"\nrendement totaal:  \t" + percentDecimalFormat.format( rendementTotaal ) +
+									"\naantal jaren: \t" + String.format( "%.2f", aantalJaren ) +
+									"\nrendement per jaar: \t" + percentDecimalFormat.format( rendementPerJaar ) +
+									"\nrendement vanaf: \t" + percentDecimalFormat.format( rendementVanaf );
 						}
 
 						logger.info( infoString + "\n" + "insertString: " + insertString + "\n" );
@@ -1359,8 +1259,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 							!rendementVanafDatumTable.equals( selectedRendementVanafDatumString ) ) {
 						// Difference in rendement vanaf datum: update record in table
 						addToUpdateString( "rendement_vanaf_datum = '" + selectedRendementVanafDatumString + "'" );
-						infoString +=
-								"\nrendement_vanaf_datum  \t\t" + rendementVanafDatumTable + "  \t" + selectedRendementVanafDatumString;
+						infoString += "\nrendement_vanaf_datum  \t\t" + rendementVanafDatumTable + "  \t" + selectedRendementVanafDatumString;
 					}
 
 					// Check if update is necessary
