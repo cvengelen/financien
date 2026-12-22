@@ -65,10 +65,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 
 	private final DecimalFormat[] saldoDecimalFormat = new DecimalFormat[ maximumRekeningTypeId + 1 ];
 
-	private static final DecimalFormat euroDecimalFormat = new DecimalFormat( "EUR #0.00;EUR -#" );
+	private static final DecimalFormat euroDecimalFormat = new DecimalFormat( "€ #0.00;EUR -#" );
 	private static final DecimalFormat nlgDecimalFormat = new DecimalFormat( "NLG #0.00;NLG -#" );
-	private static final DecimalFormat usdDecimalFormat = new DecimalFormat( "USD #0.00;USD -#" );
-	private static final DecimalFormat percentDecimalFormat = new DecimalFormat( "% #0.00;% -#" );
+	private static final DecimalFormat usdDecimalFormat = new DecimalFormat( "$ #0.00;USD -#" );
+	private static final DecimalFormat percentDecimalFormat = new DecimalFormat( "% #0.0;% -#" );
 
 	private static final String closeActionCommandString = "close";
 	private static final String insertActionCommandString = "insert";
@@ -706,8 +706,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 			// - de einddatum van de rekening moet na of op de waarde datum liggen
 			Statement rekeningStatement = connection.createStatement( );
 			ResultSet rekeningResultSet = rekeningStatement.executeQuery( "SELECT rekening_id, rekening, type_id, " +
-					"fonds, start_saldo, start_datum, currency_id, " +
-					"rekening_type.rekening_pattern " +
+					"fonds, start_saldo, start_datum, currency_id, " + "rekening_type.rekening_pattern " +
 					"FROM rekening " +
 					"LEFT JOIN rekening_type ON rekening.type_id = rekening_type.rekening_type_id " +
 					"WHERE rekening_houder_id = 1 " +
@@ -766,11 +765,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 					logger.severe( "SQLException in sumStatement: " + sqlException.getMessage( ) );
 				}
 
-
-				// /////////////////////////////////////////////////////////////
-				// Determine the start saldo, and convert to EUR if necessary
-				// /////////////////////////////////////////////////////////////
-
+				// Process the start saldo, if present
 				if ( startSaldo != 0 ) {
 					// Get a Date object from the start datum string
 					Date startDatumDate;
@@ -780,20 +775,19 @@ public class ShowWaardeDatum extends JInternalFrame {
 						logger.severe( "Start datum parse exception: " + parseException.getMessage( ) );
 						continue;
 					}
-					if ( ( startDatumDate.before( euroDatumDate ) ) &&
+					// Check if the start date of the account ls before the start date of the euro
+					// and the account type is not a stock account
+					if ( startDatumDate.before( euroDatumDate ) &&
 							( ( rekeningTypeId == 1 ) || ( rekeningTypeId == 2 ) ||
 									( rekeningTypeId == 3 ) || ( rekeningTypeId == 6 ) ) ) {
+						// Convert the start saldo to euro, and add to the saldo
 						logger.fine( "converting start saldo from NLG to EUR" );
 						saldo += startSaldo / euroConv;
 					} else {
+						// Add the start saldo without conversion to the saldo
 						saldo += startSaldo;
 					}
 				}
-
-				// Continue with next rekening if absolute value of rekening is 0
-				// Maar niet voor Credit cards, want daarvoor kan het saldo 0 zijn
-				// Obsolete: selecteer alleen actieve rekeningen
-				// if ((rekeningTypeId != 6) && (Math.abs(saldo) < 0.1)) continue
 
 				double waarde = saldo;
 				double koers = 0.0;
@@ -966,8 +960,8 @@ public class ShowWaardeDatum extends JInternalFrame {
 						updateString = null;
 
 						String infoString =
-								"\nUpdate tabel waarde voor datum " + waardeDatumString +
-										" en rekening " + rekeningString;
+								"\nUpdate tabel waarde voor datum: " + waardeDatumString +
+										", rekening: " + rekeningString;
 
 						final double saldoWaardeTable = waardeResultSet.getDouble( 1 );
 						if ( Math.abs( saldo - saldoWaardeTable ) > 0.01 ) {
@@ -977,10 +971,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 							BigDecimal bigDecimal = new BigDecimal( saldo );
 							String saldoConverted = bigDecimal.setScale( 5, RoundingMode.HALF_UP ).toString( );
 							addToUpdateString( "saldo = " + saldoConverted );
-							infoString +=
-									"\nsaldo  \t\t" + saldoDecimalFormat.format( saldoWaardeTable ) +
-											"  \t" + saldoDecimalFormat.format( saldo ) +
-											"  \t" + ( saldo - saldoWaardeTable );
+							infoString += "\nsaldo:  " + saldoDecimalFormat.format( saldoWaardeTable ) +
+									"  ->  " + saldoDecimalFormat.format( saldo ) +
+									"  (Δ  " + saldoDecimalFormat.format( saldo - saldoWaardeTable ) +
+									")";
 						}
 
 						final double waardeWaardeTable = waardeResultSet.getDouble( 3 );
@@ -991,10 +985,9 @@ public class ShowWaardeDatum extends JInternalFrame {
 							BigDecimal bigDecimal = new BigDecimal( waarde );
 							String waardeConverted = bigDecimal.setScale( 2, RoundingMode.HALF_UP ).toString( );
 							addToUpdateString( "waarde = " + waardeConverted );
-							infoString +=
-									"\nwaarde  \t" + euroDecimalFormat.format( waardeWaardeTable ) +
-											"  \t" + euroDecimalFormat.format( waarde ) +
-											"  \t" + ( waarde - waardeWaardeTable );
+							infoString += "\nwaarde:  " + euroDecimalFormat.format( waardeWaardeTable ) +
+									"  ->  " + euroDecimalFormat.format( waarde ) +
+									"  (Δ  " + euroDecimalFormat.format( waarde - waardeWaardeTable ) + ")";
 						}
 
 						// Check the type of account
@@ -1005,29 +998,28 @@ public class ShowWaardeDatum extends JInternalFrame {
 							final double koersWaardeTable = waardeResultSet.getDouble( 2 );
 							if ( Math.abs( koers - koersWaardeTable ) > 0.01 ) {
 								addToUpdateString( "koers = " + koers );
-								infoString +=
-										"\nkoers  \t\t" + koersWaardeTable + "  \t" + koersString +
-												"  \t" + ( koers - koersWaardeTable );
+								infoString += "\nkoers:  " + koersWaardeTable + "  ->  " + koersString +
+										"  (Δ  " + ( koers - koersWaardeTable ) + ")";
 							}
 
 							final double mutatieAandelenWaardeTable = waardeResultSet.getDouble( 4 );
 							double mutatieAandelenSom = rendement.getMutatieAandelenSom( );
 							if ( Math.abs( mutatieAandelenSom - mutatieAandelenWaardeTable ) > 0.02 ) {
 								addToUpdateString( "mutaties_aandelen = " + mutatieAandelenSom );
-								infoString +=
-										"\nmutaties  \t\t" + mutatieAandelenWaardeTable +
-												"  \t" + euroDecimalFormat.format( mutatieAandelenSom ) +
-												"  \t" + ( mutatieAandelenSom - mutatieAandelenWaardeTable );
+								infoString += "\nmutaties:  " + euroDecimalFormat.format( mutatieAandelenWaardeTable ) +
+										"  ->  " + euroDecimalFormat.format( mutatieAandelenSom ) +
+										"  (Δ  " + euroDecimalFormat.format( mutatieAandelenSom - mutatieAandelenWaardeTable ) +
+										")";
 							}
 
 							final double winstAandelenWaardeTable = waardeResultSet.getDouble( 5 );
 							double winstAandelen = rendement.getWinstAandelen( );
 							if ( Math.abs( winstAandelen - winstAandelenWaardeTable ) > 0.02 ) {
 								addToUpdateString( "winst_aandelen = " + winstAandelen );
-								infoString +=
-										"\nwinst aandelen  \t" + winstAandelenWaardeTable +
-												"  \t" + euroDecimalFormat.format( winstAandelen ) +
-												"  \t" + ( winstAandelen - winstAandelenWaardeTable );
+								infoString += "\nwinst aandelen:  " + euroDecimalFormat.format( winstAandelenWaardeTable ) +
+										"  ->  " + euroDecimalFormat.format( winstAandelen ) +
+										"  (Δ  " + euroDecimalFormat.format( winstAandelen - winstAandelenWaardeTable ) +
+										")";
 							}
 
 							final double rendementTotaalWaardeTable = waardeResultSet.getDouble( 7 );
@@ -1040,10 +1032,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 								String rendementTotaalConverted = bigDecimal.setScale( 4, RoundingMode.HALF_UP ).toString( );
 
 								addToUpdateString( "rendement_totaal = " + rendementTotaalConverted );
-								infoString +=
-										"\nrendement totaal  \t" + percentDecimalFormat.format( rendementTotaalWaardeTable ) +
-												"  \t" + percentDecimalFormat.format( rendementTotaal ) +
-												"  \t" + ( rendementTotaal - rendementTotaalWaardeTable );
+								infoString += "\nrendement totaal:  " + percentDecimalFormat.format( rendementTotaalWaardeTable ) +
+										"  ->  " + percentDecimalFormat.format( rendementTotaal ) +
+										"  (Δ  " + percentDecimalFormat.format( rendementTotaal - rendementTotaalWaardeTable ) +
+										")";
 							}
 
 							final double aantalJarenWaardeTable = waardeResultSet.getDouble( 8 );
@@ -1056,10 +1048,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 								String aantalJarenConverted = bigDecimal.setScale( 2, RoundingMode.HALF_UP ).toString( );
 
 								addToUpdateString( "aantal_jaren = " + aantalJarenConverted );
-								infoString +=
-										"\naantal jaren  \t" + String.format( "%.2f", aantalJarenWaardeTable ) +
-												"  \t" + String.format( "%.2f", aantalJaren ) +
-												"  \t" + ( aantalJaren - aantalJarenWaardeTable );
+								infoString += "\naantal jaren:  " + String.format( "%.2f", aantalJarenWaardeTable ) +
+										"  ->  " + String.format( "%.2f", aantalJaren ) +
+										"  (Δ  " + String.format( "%.2f", ( aantalJaren - aantalJarenWaardeTable ) ) +
+										")";
 							}
 
 							final double rendementPerJaarWaardeTable = waardeResultSet.getDouble( 9 );
@@ -1072,10 +1064,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 								String rendementPerJaarConverted = bigDecimal.setScale( 4, RoundingMode.HALF_UP ).toString( );
 
 								addToUpdateString( "rendement_per_jaar = " + rendementPerJaarConverted );
-								infoString +=
-										"\nrendement per jaar  \t" + percentDecimalFormat.format( rendementPerJaarWaardeTable ) +
-												"  \t" + percentDecimalFormat.format( rendementPerJaar ) +
-												"  \t" + ( rendementPerJaar - rendementPerJaarWaardeTable );
+								infoString += "\nrendement per jaar:  " + percentDecimalFormat.format( rendementPerJaarWaardeTable ) +
+										"  ->  " + percentDecimalFormat.format( rendementPerJaar ) +
+										"  (Δ  " + percentDecimalFormat.format( rendementPerJaar - rendementPerJaarWaardeTable ) +
+										")";
 							}
 
 							final double rendementVanafWaardeTable = waardeResultSet.getDouble( 10 );
@@ -1088,10 +1080,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 								String rendementVanafConverted = bigDecimal.setScale( 4, RoundingMode.HALF_UP ).toString( );
 
 								addToUpdateString( "rendement_vanaf = " + rendementVanafConverted );
-								infoString +=
-										"\nrendement vanaf  \t" + percentDecimalFormat.format( rendementVanafWaardeTable ) +
-												"  \t" + percentDecimalFormat.format( rendementVanaf ) +
-												"  \t" + ( rendementVanaf - rendementVanafWaardeTable );
+								infoString += "\nrendement vanaf:  " + percentDecimalFormat.format( rendementVanafWaardeTable ) +
+										"  ->  " + percentDecimalFormat.format( rendementVanaf ) +
+										"  (Δ  " + percentDecimalFormat.format( rendementVanaf - rendementVanafWaardeTable ) +
+										")";
 							}
 						}
 
@@ -1139,10 +1131,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 								", saldo = " + saldo +
 								", waarde = " + waarde;
 
-						String infoString = "\nInsert record in tabel waarde voor datum " + waardeDatumString +
-								" en rekening " + rekeningString +
-								"\nsaldo:  \t" + saldoDecimalFormat.format( saldo ) +
-								"\nwaarde:  \t" + euroDecimalFormat.format( waarde );
+						String infoString = "\nInsert record in tabel waarde voor datum: " + waardeDatumString +
+								", rekening: " + rekeningString +
+								"\nsaldo:  " + saldoDecimalFormat.format( saldo ) +
+								"\nwaarde:  " + euroDecimalFormat.format( waarde );
 
 						// Check the type of account
 						if ( ( rekeningTypeId == 4 ) || ( rekeningTypeId == 5 ) ||
@@ -1161,13 +1153,13 @@ public class ShowWaardeDatum extends JInternalFrame {
 									", aantal_jaren = " + aantalJaren +
 									", rendement_per_jaar = " + rendementPerJaar +
 									", rendement_vanaf = " + rendementVanaf;
-							infoString += "\nkoers:  \t" + koersString +
-									"\nmutaties aandelen som:  \t" + euroDecimalFormat.format( mutatieAandelenSom ) +
-									"\nwinst aandelen:  \t" + euroDecimalFormat.format( winstAandelen ) +
-									"\nrendement totaal:  \t" + percentDecimalFormat.format( rendementTotaal ) +
-									"\naantal jaren: \t" + String.format( "%.2f", aantalJaren ) +
-									"\nrendement per jaar: \t" + percentDecimalFormat.format( rendementPerJaar ) +
-									"\nrendement vanaf: \t" + percentDecimalFormat.format( rendementVanaf );
+							infoString += "\nkoers:  " + koersString +
+									"\nmutaties aandelen som:  " + euroDecimalFormat.format( mutatieAandelenSom ) +
+									"\nwinst aandelen:  " + euroDecimalFormat.format( winstAandelen ) +
+									"\nrendement totaal:  " + percentDecimalFormat.format( rendementTotaal ) +
+									"\naantal jaren:  " + String.format( "%.2f", aantalJaren ) +
+									"\nrendement per jaar:  " + percentDecimalFormat.format( rendementPerJaar ) +
+									"\nrendement vanaf:  " + percentDecimalFormat.format( rendementVanaf );
 						}
 
 						logger.info( infoString + "\n" + "insertString: " + insertString + "\n" );
@@ -1221,7 +1213,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 					// Clear the string used for assembling the update query
 					updateString = null;
 
-					String infoString = "\nUpdate tabel totaal voor datum " + waardeDatumString;
+					String infoString = "\nUpdate tabel totaal voor datum: " + waardeDatumString;
 
 					// Loop over the rekening types
 					int rekeningTypeId;
@@ -1234,10 +1226,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 							// Difference found: update record in table
 							addToUpdateString( rekeningTypeTotaalFieldString[ rekeningTypeId ] +
 									" = " + rekeningTypeTotaalUpdate );
-							infoString +=
-									"\n" + rekeningTypeString[ rekeningTypeId ] + "  \t\t" + rekeningTypeTotaalTable +
-											"  \t" + rekeningTypeTotaalUpdate +
-											"  \t" + ( rekeningTypeTotaalUpdate - rekeningTypeTotaalTable );
+							infoString += "\n" + rekeningTypeString[ rekeningTypeId ] + ":  " + euroDecimalFormat.format( rekeningTypeTotaalTable ) +
+									"  ->  " + euroDecimalFormat.format( rekeningTypeTotaalUpdate ) +
+									"  (Δ  " + euroDecimalFormat.format( rekeningTypeTotaalUpdate - rekeningTypeTotaalTable ) +
+									")";
 						}
 					}
 
@@ -1248,9 +1240,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 					if ( Math.abs( totaalUpdate - totaalTable ) > 0.01 ) {
 						// Difference found: update record in table
 						addToUpdateString( "totaal = " + totaalUpdate );
-						infoString +=
-								"\ntotaal  \t\t" + totaalTable + "  \t" + totaalUpdate +
-										"  \t" + ( totaalUpdate - totaalTable );
+						infoString += "\ntotaal:  " + euroDecimalFormat.format( totaalTable ) +
+								"  ->  " + euroDecimalFormat.format( totaalUpdate ) +
+								"  (Δ  " + euroDecimalFormat.format( totaalUpdate - totaalTable ) +
+								")";
 					}
 
 					// Get the rendement vanaf datum
@@ -1259,7 +1252,8 @@ public class ShowWaardeDatum extends JInternalFrame {
 							!rendementVanafDatumTable.equals( selectedRendementVanafDatumString ) ) {
 						// Difference in rendement vanaf datum: update record in table
 						addToUpdateString( "rendement_vanaf_datum = '" + selectedRendementVanafDatumString + "'" );
-						infoString += "\nrendement_vanaf_datum  \t\t" + rendementVanafDatumTable + "  \t" + selectedRendementVanafDatumString;
+						infoString += "\nrendement vanaf datum:  " + rendementVanafDatumTable +
+								"  ->  " + selectedRendementVanafDatumString;
 					}
 
 					// Check if update is necessary
@@ -1285,6 +1279,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 						if ( updateStatement.executeUpdate( updateString ) != 1 ) {
 							logger.severe( "Could not update in totaal" );
 						} else {
+							// Ready
 							update = true;
 						}
 					} catch ( SQLException sqlException ) {
@@ -1294,7 +1289,6 @@ public class ShowWaardeDatum extends JInternalFrame {
 								JOptionPane.ERROR_MESSAGE);
 						logger.severe( "SQLException in updateStatement: " + sqlException.getMessage( ) );
 					}
-
 				} else if ( actionCommandString.equals( updateActionCommandString ) ) {
 					logger.severe( "Could not get record in table totaal for date " + waardeDatumString );
 
@@ -1303,36 +1297,31 @@ public class ShowWaardeDatum extends JInternalFrame {
 				} else {
 					// Datum not found, and action command is not update
 					// Insert new record in table totaal
-
-					String insertString =
-							"INSERT INTO totaal SET datum = '" + waardeDatumString +
-									"', datum_koersen = '" + koersenDatumString + "'";
-
-					String infoString =
-							"\nInsert record in tabel totaal voor datum " + waardeDatumString;
+					String insertString = "INSERT INTO totaal SET datum = '" + waardeDatumString +
+							"', datum_koersen = '" + koersenDatumString + "'";
+					String infoString = "\nInsert record in tabel totaal voor datum: " + waardeDatumString;
 
 					// Loop over the rekening types
 					int rekeningTypeId;
 					for ( rekeningTypeId = 1; rekeningTypeId <= maximumRekeningTypeId; rekeningTypeId++ ) {
 						// Insert the totaal for this rekening type
-						insertString +=
-								", " + rekeningTypeTotaalFieldString[ rekeningTypeId ] +
-										" = " + rekeningTypeTotaal[ rekeningTypeId ];
-
-						infoString +=
-								"\n" + rekeningTypeString[ rekeningTypeId ] + "  \t" +
-										euroDecimalFormat.format( rekeningTypeTotaal[ rekeningTypeId ] );
+						insertString += ", " + rekeningTypeTotaalFieldString[ rekeningTypeId ] +
+								" = " + rekeningTypeTotaal[ rekeningTypeId ];
+						infoString += "\n" + rekeningTypeString[ rekeningTypeId ] + ":  " +
+								euroDecimalFormat.format( rekeningTypeTotaal[ rekeningTypeId ] );
 					}
 
 					// Insert the value for the overall totaal
 					insertString += ", totaal = " + totaal;
+					infoString += "\ntotaal:  " + euroDecimalFormat.format( totaal );
 
-					infoString += "\ntotaal  \t\t" + euroDecimalFormat.format( totaal );
+					// Insert the selected rendement vanaf datum
+					insertString += ", rendement_vanaf_datum = '" + selectedRendementVanafDatumString + "'";
+					infoString += "\nrendement vanaf datum:  " + selectedRendementVanafDatumString;
 
 					logger.info( infoString + "\n" + "insertString: " + insertString + "\n" );
 
-					JOptionPane.showMessageDialog( parentFrame, infoString,
-							"Insert totaal",
+					JOptionPane.showMessageDialog( parentFrame, infoString, "Insert totaal",
 							JOptionPane.INFORMATION_MESSAGE );
 
 					// Insert the record in totaal
@@ -1341,6 +1330,7 @@ public class ShowWaardeDatum extends JInternalFrame {
 						if ( insertStatement.executeUpdate( insertString ) != 1 ) {
 							logger.severe( "Could not insert in waarde" );
 						} else {
+							// Ready
 							update = true;
 						}
 					} catch ( SQLException sqlException ) {
