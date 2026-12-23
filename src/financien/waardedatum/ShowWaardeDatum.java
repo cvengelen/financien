@@ -50,6 +50,10 @@ public class ShowWaardeDatum extends JInternalFrame {
 	private Date euroKoersenDatumDate;
 
 	private static final int maximumRekeningTypeId = 10;    // Maximum value field rekening_type_id in table rekening_type
+	public static final Integer[] GELD_REKENING_TYPE_IDS = new Integer[] { 1, 2, 3, 6, 8, 9 };
+	public static final Set<Integer> geldRekeningTypeIds = new HashSet<>(Arrays.asList(GELD_REKENING_TYPE_IDS));
+	public static final Integer[] AANDELEN_REKENING_TYPE_IDS = new Integer[] { 4, 5, 7, 10 };
+	public static final Set<Integer> aandelenRekeningTypeIds = new HashSet<>(Arrays.asList(AANDELEN_REKENING_TYPE_IDS));
 
 	private final String[] rekeningTypeString = new String[ maximumRekeningTypeId + 1 ];
 	private final String[] rekeningTypeTotaalFieldString = new String[ maximumRekeningTypeId + 1 ];
@@ -776,10 +780,8 @@ public class ShowWaardeDatum extends JInternalFrame {
 						continue;
 					}
 					// Check if the start date of the account ls before the start date of the euro
-					// and the account type is not a stock account
-					if ( startDatumDate.before( euroDatumDate ) &&
-							( ( rekeningTypeId == 1 ) || ( rekeningTypeId == 2 ) ||
-									( rekeningTypeId == 3 ) || ( rekeningTypeId == 6 ) ) ) {
+					// and the account type is a money account
+					if ( startDatumDate.before( euroDatumDate ) && geldRekeningTypeIds.contains( rekeningTypeId ) ) {
 						// Convert the start saldo to euro, and add to the saldo
 						logger.fine( "converting start saldo from NLG to EUR" );
 						saldo += startSaldo / euroConv;
@@ -794,9 +796,8 @@ public class ShowWaardeDatum extends JInternalFrame {
 				double splitsFactor = 1.0;
 				String koersString = "";
 
-				// Check the type of account
-				if ( ( rekeningTypeId == 4 ) || ( rekeningTypeId == 5 ) ||
-						( rekeningTypeId == 7 ) || ( rekeningTypeId == 10 ) ) {
+				// Check if the account is a stock account
+				if ( aandelenRekeningTypeIds.contains( rekeningTypeId ) ) {
 
 					// /////////////////////////////////////
 					// Stock account
@@ -990,9 +991,8 @@ public class ShowWaardeDatum extends JInternalFrame {
 									"  (Δ  " + euroDecimalFormat.format( waarde - waardeWaardeTable ) + ")";
 						}
 
-						// Check the type of account
-						if ( ( rekeningTypeId == 4 ) || ( rekeningTypeId == 5 ) ||
-							 ( rekeningTypeId == 7 ) || ( rekeningTypeId == 10 ) ) {
+						// Check if the account is a stock account
+						if ( aandelenRekeningTypeIds.contains( rekeningTypeId ) ) {
 							// Stock account
 
 							final double koersWaardeTable = waardeResultSet.getDouble( 2 );
@@ -1136,9 +1136,8 @@ public class ShowWaardeDatum extends JInternalFrame {
 								"\nsaldo:  " + saldoDecimalFormat.format( saldo ) +
 								"\nwaarde:  " + euroDecimalFormat.format( waarde );
 
-						// Check the type of account
-						if ( ( rekeningTypeId == 4 ) || ( rekeningTypeId == 5 ) ||
-								( rekeningTypeId == 7 ) || ( rekeningTypeId == 10 ) ) {
+						// Check if the account is a stock account
+						if ( aandelenRekeningTypeIds.contains( rekeningTypeId ) ) {
 							// Stock account
 							double mutatieAandelenSom = rendement.getMutatieAandelenSom( );
 							double winstAandelen = rendement.getWinstAandelen( );
