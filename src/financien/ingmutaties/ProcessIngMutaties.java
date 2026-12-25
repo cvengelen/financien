@@ -349,9 +349,9 @@ public class ProcessIngMutaties extends JInternalFrame {
 		getNextMutatieRecord( );
 
 
-		////////////////////////////////////////////////
+		// //////////////////////////////////////////////
 		// List selection listener
-		////////////////////////////////////////////////
+		// //////////////////////////////////////////////
 
 		// Get the selection model related to the rekening_mutatie table
 		final ListSelectionModel mutatieListSelectionModel = rekeningMutatieTable.getSelectionModel( );
@@ -426,9 +426,9 @@ public class ProcessIngMutaties extends JInternalFrame {
 		mutatieListSelectionModel.addListSelectionListener( mutatieListSelectionListener );
 
 
-		//////////////////////////////////////////////////////////
+		// ////////////////////////////////////////////////////////
 		// Copy, Edit, Cancel, Save, Next, Delete, Close Buttons
-		//////////////////////////////////////////////////////////
+		// ////////////////////////////////////////////////////////
 
 		class ButtonActionListener implements ActionListener {
 			public void actionPerformed( ActionEvent actionEvent ) {
@@ -847,12 +847,18 @@ public class ProcessIngMutaties extends JInternalFrame {
 			// with escaped quotes (the quadruple slashes are really necessary)
 			final Matcher quoteMatcher = quotePattern.matcher( mutatieNaamOmschrijvingString );
 			final String mutatieNaamOmschrijvingTest = quoteMatcher.replaceAll( "\\\\'" ).toUpperCase( );
-			final String queryDebCred = "SELECT deb_cred_id, deb_cred, rubriek_id" +
-					" FROM deb_cred WHERE rekening = '" + mutatieTegenRekeningString +
-					"' AND ( LOCATE( UPPER( deb_Cred ), '" + mutatieNaamOmschrijvingTest.toUpperCase( ) + "' )" +
+
+			// Zoek in de deb_cred tabel naar de deb/cred in de mutatie
+			String queryDebCred = "SELECT deb_cred_id, deb_cred, rubriek_id FROM deb_cred WHERE";
+			if ( !mutatieTegenRekeningString.isEmpty( ) ) {
+				// Deb/cred heeft tegenrekening in de mutatie: voeg de tegenrekening toe aan de query
+				queryDebCred += " rekening = '" + mutatieTegenRekeningString + "' AND";
+			}
+			// Zoek naar deb_cred in omschrijving of mededelingen, of zoekterm in mededelingen
+			queryDebCred += " ( LOCATE( UPPER( deb_Cred ), '" + mutatieNaamOmschrijvingTest.toUpperCase( ) + "' )" +
 					" OR LOCATE( UPPER( deb_Cred ), '" + mutatieParsedMededelingenString.toUpperCase( ) + "' )" +
-					" OR LOCATE( UPPER( zoekterm ), '" + mutatieParsedMededelingenString.toUpperCase( ) + "' )" +
-					" ) ORDER BY deb_cred_id DESC";
+					" OR LOCATE( UPPER( zoekterm ), '" + mutatieParsedMededelingenString.toUpperCase( ) + "' ) )" +
+					" ORDER BY deb_cred_id DESC";
 			logger.fine( "Query Deb/Cred: " + queryDebCred );
 
 			final Statement statement = connection.createStatement( );
@@ -870,7 +876,7 @@ public class ProcessIngMutaties extends JInternalFrame {
 				if ( resultSet.next( ) ) {
 					JOptionPane.showMessageDialog( parentFrame,
 							"Meer dan een deb/cred gevonden:\n" +
-									"1) deb/cred: " + mutatieNaamOmschrijvingString + "\n" +
+									"1) deb/cred: " + debCredNaamString + "\n" +
 									"2) deb/cred: " + resultSet.getString( 2 ),
 							"Process ING mutaties",
 							JOptionPane.WARNING_MESSAGE );
