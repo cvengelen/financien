@@ -195,7 +195,7 @@ public class ShowWaardeRekening extends JInternalFrame {
 		waardeRekeningTable.setAutoResizeMode( JTable.AUTO_RESIZE_OFF );
 
 		// Set vertical size just enough for 20 entries, horizontal: 820 plus 16 for the scrollbar
-		waardeRekeningTable.setPreferredScrollableViewportSize( new Dimension( 820, 320 ) );
+		waardeRekeningTable.setPreferredScrollableViewportSize( new Dimension( 840, 320 ) );
 
 		// Set renderer for Double objects
 		class DoubleRenderer extends JTextField implements TableCellRenderer {
@@ -301,7 +301,7 @@ public class ShowWaardeRekening extends JInternalFrame {
 		constraints.insets = new Insets( 5, 20, 20, 20 );
 		container.add( buttonPanel, constraints );
 
-		setSize( 880, 550 );
+		setSize( 920, 550 );
 		setLocation( x, y );
 		setDefaultCloseOperation( JFrame.DISPOSE_ON_CLOSE );
 		setVisible( true );
@@ -319,8 +319,8 @@ public class ShowWaardeRekening extends JInternalFrame {
 		waardeRekeningTable.getColumnModel( ).getColumn( 1 ).setPreferredWidth( 120 );  // Saldo
 		waardeRekeningTable.getColumnModel( ).getColumn( 2 ).setPreferredWidth( 120 );  // Koers
 		waardeRekeningTable.getColumnModel( ).getColumn( 3 ).setPreferredWidth( 120 );  // Waarde
-		waardeRekeningTable.getColumnModel( ).getColumn( 4 ).setPreferredWidth( 120 );  // Mutaties
-		waardeRekeningTable.getColumnModel( ).getColumn( 5 ).setPreferredWidth( 120 );  // Winst
-		waardeRekeningTable.getColumnModel( ).getColumn( 6 ).setPreferredWidth( 120 );  // Rendement
+		waardeRekeningTable.getColumnModel( ).getColumn( 4 ).setPreferredWidth( 120 );  // Mutaties aandelen
+		waardeRekeningTable.getColumnModel( ).getColumn( 5 ).setPreferredWidth( 120 );  // Winst aandelen
+		waardeRekeningTable.getColumnModel( ).getColumn( 6 ).setPreferredWidth( 120 );  // Rendement totaal
 	}
 }

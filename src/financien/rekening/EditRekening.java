@@ -509,7 +509,7 @@ public class EditRekening extends JInternalFrame {
 
         container.add( buttonPanel, constraints );
 
-        setSize( 1290, 680 );
+        setSize( 1400, 680 );
         setLocation(x, y);
         setDefaultCloseOperation( JFrame.DISPOSE_ON_CLOSE );
         setVisible( true );
@@ -527,9 +527,10 @@ public class EditRekening extends JInternalFrame {
         rekeningTable.getColumnModel( ).getColumn(  7 ).setPreferredWidth(  85 );  // start datum
         rekeningTable.getColumnModel( ).getColumn(  8 ).setPreferredWidth( 100 );  // start saldo
         rekeningTable.getColumnModel( ).getColumn(  9 ).setPreferredWidth(  85 );  // laatste update
-        rekeningTable.getColumnModel( ).getColumn( 10 ).setPreferredWidth( 100 );  // saldo
-        rekeningTable.getColumnModel( ).getColumn( 11 ).setPreferredWidth( 100 );  // waarde
-        rekeningTable.getColumnModel( ).getColumn( 12 ).setPreferredWidth( 100 );  // koers
+        rekeningTable.getColumnModel( ).getColumn(  10 ).setPreferredWidth( 85 );  // eind datum
+        rekeningTable.getColumnModel( ).getColumn( 11 ).setPreferredWidth( 100 );  // saldo
+        rekeningTable.getColumnModel( ).getColumn( 12 ).setPreferredWidth( 100 );  // waarde
+        rekeningTable.getColumnModel( ).getColumn( 13 ).setPreferredWidth( 100 );  // koers
 
         final DefaultCellEditor rekeningTypeDefaultCellEditor =
             new DefaultCellEditor( new RekeningTypeComboBox( connection, 0 ) );
