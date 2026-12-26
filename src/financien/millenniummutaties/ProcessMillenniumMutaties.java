@@ -300,8 +300,6 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 		rekeningMutatieTable.setDefaultRenderer( Double.class, doubleRenderer );
 
 		final JScrollPane scrollPane = new JScrollPane( rekeningMutatieTable );
-		// scrollPane.setBackground( Color.white );
-		// scrollPane.getViewport( ).setBackground( Color.white );
 
 		constraints.gridx = 0;
 		constraints.gridy = 8;
@@ -330,9 +328,9 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 
 		getNextMutatieRecord( );
 
-		////////////////////////////////////////////////
+		// //////////////////////////////////////////////
 		// List selection listener
-		////////////////////////////////////////////////
+		// //////////////////////////////////////////////
 
 		// Get the selection model related to the rekening_mutatie table
 		final ListSelectionModel mutatieListSelectionModel = rekeningMutatieTable.getSelectionModel( );
@@ -405,9 +403,9 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 		final MutatieListSelectionListener mutatieListSelectionListener = new MutatieListSelectionListener( );
 		mutatieListSelectionModel.addListSelectionListener( mutatieListSelectionListener );
 
-		//////////////////////////////////////////////////////////
+		// ////////////////////////////////////////////////////////
 		// Copy, Edit, Cancel, Save, Next, Delete, Close Buttons
-		//////////////////////////////////////////////////////////
+		// ////////////////////////////////////////////////////////
 
 		class ButtonActionListener implements ActionListener {
 			public void actionPerformed( ActionEvent actionEvent ) {
@@ -534,7 +532,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 							return;
 						}
 
-						// Records may have been modified: setup the table model again
+						// Records may have been modified: set up the table model again
 						setupRekeningMutatieTable( );
 					} else if ( actionEvent.getActionCommand( ).equals( "edit" ) ) {
 						// Allow to edit the selected row
@@ -670,7 +668,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 		}
 
 		String omschrijvingString = mutatieOmschrijvingTextField.getText( );
-		if ( ( omschrijvingString != null ) && ( omschrijvingString.length( ) > 0 ) ) {
+		if ( ( omschrijvingString != null ) && ( !omschrijvingString.isEmpty( ) ) ) {
 			// Matcher to find single quotes in omschrijving, in order to replace these
 			// with escaped quotes (the quadruple slashes are really necessary)
 			final Matcher quoteMatcher = quotePattern.matcher( omschrijvingString );
@@ -824,7 +822,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 							"Meer dan een deb/cred gevonden:\n" +
 									"1) deb/cred: " + debCredString + "\n" +
 									"2) deb/cred: " + resultSet.getString( 3 ),
-							"Process ING mutaties",
+							"Process Millennium mutaties",
 							JOptionPane.WARNING_MESSAGE );
 					return false;
 				}
@@ -846,7 +844,7 @@ public class ProcessMillenniumMutaties extends JInternalFrame {
 		// zonder selectie op de rekeninghouder, omdat er al selectie is op de eigen rekening.
 		rekeningMutatieTableModel.setupRekeningMutatieTableModel( 0, eigenRekeningId, rubriekId, debCredId, null );
 
-		// Setup the tableSorter again so that the TableSorter gets the new table size (# rows)
+		// Set up the tableSorter again so that the TableSorter gets the new table size (# rows)
 		rekeningMutatieTableSorter.setTableModel( rekeningMutatieTableModel );
 
 		// Need to set up preferred column width up again
